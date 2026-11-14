@@ -7,26 +7,34 @@ import {
 
 function Prediksi() {
   const [kecamatan, setKecamatan] = useState([]);
-  const [selectedKec, setSelectedKec] = useState('');
+  const [selectedKec, setSelectedKec] = useState('1');
   const [metode, setMetode] = useState('arima');
   const [hasil, setHasil] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     getKecamatan().then(res => setKecamatan(res.data));
   }, []);
 
-  const handlePrediksi = () => {
-    if (!selectedKec) return alert('Pilih kecamatan dulu!');
+  // Auto-load saat pertama kali + saat kecamatan/metode berubah
+  useEffect(() => {
+    if (!selectedKec) return;
+    jalankanPrediksi(selectedKec, metode);
+  }, [selectedKec, metode]);
+
+  const jalankanPrediksi = (kecId, met) => {
     setLoading(true);
     setHasil(null);
-    getPrediksi(selectedKec, metode, 4)
+    setError(null);
+    getPrediksi(kecId, met, 6)
       .then(res => {
         setHasil(res.data);
         setLoading(false);
       })
       .catch(err => {
         console.error(err);
+        setError('Gagal memuat prediksi. Pastikan backend berjalan.');
         setLoading(false);
       });
   };
@@ -34,36 +42,54 @@ function Prediksi() {
   const buildChartData = () => {
     if (!hasil) return [];
     const data = [];
+
+    const aktualTraining = hasil.data_training ?? [];
+    const aktualTesting  = hasil.data_testing  ?? [];
+
+    // Data aktual training
     hasil.periode_training.forEach((p, i) => {
-      data.push({ periode: p, aktual: null, prediksi: null });
+      data.push({
+        periode: p,
+        aktual: aktualTraining[i] ?? null,
+        prediksi_testing: null,
+        forecast: null
+      });
     });
+
+    // Data testing: aktual vs prediksi
     hasil.periode_testing.forEach((p, i) => {
       data.push({
         periode: p,
-        aktual: null,
-        prediksi: Math.round(hasil.pred_testing[i])
+        aktual: aktualTesting[i] ?? null,
+        prediksi_testing: hasil.pred_testing?.[i] != null ? Math.round(hasil.pred_testing[i]) : null,
+        forecast: null
       });
     });
+
+    // Forecast ke depan
     hasil.periode_forecast.forEach((p, i) => {
       data.push({
         periode: p,
         aktual: null,
-        prediksi: Math.round(hasil.hasil_prediksi[i]),
-        forecast: Math.round(hasil.hasil_prediksi[i])
+        prediksi_testing: null,
+        forecast: hasil.hasil_prediksi?.[i] != null ? Math.round(hasil.hasil_prediksi[i]) : null
       });
     });
+
     return data;
   };
 
   return (
-    <div style={{ padding: '20px' }}>
-      <h1>Prediksi Pertumbuhan Penduduk</h1>
+    <div style={{ padding: '24px', fontFamily: 'sans-serif', maxWidth: '1100px', margin: '0 auto' }}>
+      <h1 style={{ marginBottom: '4px' }}>Prediksi Pertumbuhan Penduduk</h1>
+      <p style={{ color: '#666', marginBottom: '24px' }}>Kabupaten Cilacap — Model ARIMA & Double Exponential Smoothing</p>
 
-      <div style={{ marginBottom: '20px', display: 'flex', gap: '10px' }}>
+      {/* Filter */}
+      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '24px', alignItems: 'center' }}>
         <select
           value={selectedKec}
           onChange={e => setSelectedKec(e.target.value)}
-          style={{ padding: '8px', fontSize: '14px' }}
+          style={{ padding: '8px 14px', fontSize: '14px', borderRadius: '6px', border: '1px solid #ccc', minWidth: '200px' }}
         >
           <option value="">-- Pilih Kecamatan --</option>
           {kecamatan.map(k => (
@@ -74,68 +100,82 @@ function Prediksi() {
         <select
           value={metode}
           onChange={e => setMetode(e.target.value)}
-          style={{ padding: '8px', fontSize: '14px' }}
+          style={{ padding: '8px 14px', fontSize: '14px', borderRadius: '6px', border: '1px solid #ccc' }}
         >
           <option value="arima">ARIMA</option>
           <option value="des">Double Exponential Smoothing</option>
         </select>
 
         <button
-          onClick={handlePrediksi}
-          style={{ padding: '8px 20px', background: '#2563eb', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+          onClick={() => jalankanPrediksi(selectedKec, metode)}
+          disabled={loading || !selectedKec}
+          style={{
+            padding: '8px 20px', background: '#2563eb', color: 'white',
+            border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px'
+          }}
         >
-          Prediksi
+          {loading ? 'Menghitung...' : 'Hitung Ulang'}
         </button>
       </div>
 
-      {loading && <p>Menghitung prediksi...</p>}
+      {loading && <p style={{ color: '#888' }}>⏳ Menghitung prediksi...</p>}
+      {error  && <p style={{ color: '#dc2626' }}>{error}</p>}
 
       {hasil && (
         <div>
-          <h2>Hasil Prediksi — {hasil.metode}</h2>
+          <h2 style={{ marginBottom: '16px' }}>
+            Hasil Prediksi — <span style={{ color: '#2563eb' }}>{hasil.metode?.toUpperCase()}</span>
+          </h2>
 
-          <div style={{ display: 'flex', gap: '20px', marginBottom: '20px' }}>
-            <div style={{ padding: '15px', background: '#f0f9ff', borderRadius: '8px' }}>
-              <strong>MAE</strong><br />{hasil.evaluasi.MAE.toLocaleString()}
-            </div>
-            <div style={{ padding: '15px', background: '#f0fdf4', borderRadius: '8px' }}>
-              <strong>RMSE</strong><br />{hasil.evaluasi.RMSE.toLocaleString()}
-            </div>
-            <div style={{ padding: '15px', background: '#fefce8', borderRadius: '8px' }}>
-              <strong>MAPE</strong><br />{hasil.evaluasi.MAPE}%
-            </div>
+          {/* Evaluasi */}
+          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '24px' }}>
+            {[
+              { label: 'MAE',  value: hasil.evaluasi?.MAE?.toLocaleString('id-ID', { maximumFractionDigits: 2 }), color: '#dbeafe' },
+              { label: 'RMSE', value: hasil.evaluasi?.RMSE?.toLocaleString('id-ID', { maximumFractionDigits: 2 }), color: '#dcfce7' },
+              { label: 'MAPE', value: `${hasil.evaluasi?.MAPE}%`, color: '#fef9c3' },
+            ].map(e => (
+              <div key={e.label} style={{ padding: '14px 20px', background: e.color, borderRadius: '8px', minWidth: '120px' }}>
+                <div style={{ fontSize: '12px', color: '#555', marginBottom: '4px' }}>{e.label}</div>
+                <div style={{ fontSize: '20px', fontWeight: 'bold' }}>{e.value}</div>
+              </div>
+            ))}
           </div>
 
-          <h3>Prediksi ke Depan</h3>
-          <table border="1" cellPadding="8" style={{ borderCollapse: 'collapse', marginBottom: '20px' }}>
+          {/* Grafik */}
+          <h3 style={{ marginBottom: '8px' }}>Grafik Aktual vs Prediksi</h3>
+          <ResponsiveContainer width="100%" height={320} style={{ marginBottom: '28px' }}>
+            <LineChart data={buildChartData()} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="periode" tick={{ fontSize: 11 }} />
+              <YAxis tickFormatter={v => v ? v.toLocaleString('id-ID') : ''} />
+              <Tooltip formatter={v => v ? v.toLocaleString('id-ID') : '-'} />
+              <Legend />
+              <Line type="monotone" dataKey="aktual"           stroke="#64748b" name="Aktual"            dot strokeWidth={2} connectNulls={false} />
+              <Line type="monotone" dataKey="prediksi_testing" stroke="#2563eb" name="Prediksi Testing"  dot strokeWidth={2} connectNulls={false} />
+              <Line type="monotone" dataKey="forecast"         stroke="#16a34a" name="Forecast"          dot strokeWidth={2} strokeDasharray="5 5" connectNulls={false} />
+            </LineChart>
+          </ResponsiveContainer>
+
+          {/* Tabel forecast */}
+          <h3 style={{ marginBottom: '8px' }}>Hasil Prediksi ke Depan</h3>
+          <table style={{ borderCollapse: 'collapse', fontSize: '14px', marginBottom: '24px' }}>
             <thead>
-              <tr style={{ background: '#e2e8f0' }}>
-                <th>Periode</th>
-                <th>Jumlah Penduduk (Prediksi)</th>
+              <tr style={{ background: '#1e40af', color: 'white' }}>
+                <th style={{ padding: '10px 20px' }}>Periode</th>
+                <th style={{ padding: '10px 20px' }}>Jumlah Penduduk (Prediksi)</th>
               </tr>
             </thead>
             <tbody>
               {hasil.periode_forecast.map((p, i) => (
-                <tr key={p}>
-                  <td>{p}</td>
-                  <td>{Math.round(hasil.hasil_prediksi[i]).toLocaleString()}</td>
+                <tr key={p} style={{ background: i % 2 === 0 ? '#f8fafc' : 'white', textAlign: 'center' }}>
+                  <td style={{ padding: '8px 20px', borderBottom: '1px solid #e2e8f0' }}>{p}</td>
+                  <td style={{ padding: '8px 20px', borderBottom: '1px solid #e2e8f0', fontWeight: 600 }}>
+                    {Math.round(hasil.hasil_prediksi[i]).toLocaleString('id-ID')}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-
-          <h3>Grafik Prediksi Testing</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={buildChartData()}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="periode" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Line type="monotone" dataKey="prediksi" stroke="#2563eb" name="Prediksi" dot={true} />
-              <Line type="monotone" dataKey="forecast" stroke="#16a34a" name="Forecast" dot={true} strokeDasharray="5 5" />
-            </LineChart>
-          </ResponsiveContainer>
         </div>
       )}
     </div>

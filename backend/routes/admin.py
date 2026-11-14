@@ -17,7 +17,6 @@ def admin_required(f):
     return decorated
 
 
-# ─── Import model (lazy import supaya tidak circular) ─────────────────────────
 def get_models():
     from models.kecamatan import Kecamatan
     from models.data_penduduk import DataPenduduk
@@ -25,44 +24,33 @@ def get_models():
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# KELOLA DATA PENDUDUK
+# DATA PENDUDUK
 # ═══════════════════════════════════════════════════════════════════════════════
 
 @admin_bp.route('/data-penduduk', methods=['GET'])
 @admin_required
 def get_all_data():
-    """Ambil semua data penduduk (semua kecamatan, semua periode)."""
     Kecamatan, DataPenduduk = get_models()
     kecamatan_id = request.args.get('kecamatan_id', type=int)
-
     query = DataPenduduk.query.order_by(
-        DataPenduduk.kecamatan_id,
-        DataPenduduk.tahun,
-        DataPenduduk.semester
+        DataPenduduk.kecamatan_id, DataPenduduk.tahun, DataPenduduk.semester
     )
     if kecamatan_id:
         query = query.filter_by(kecamatan_id=kecamatan_id)
-
     data = query.all()
-    return jsonify({
-        'success': True,
-        'data': [d.to_dict() for d in data]
-    })
+    return jsonify({'success': True, 'data': [d.to_dict() for d in data]})
 
 
 @admin_bp.route('/data-penduduk', methods=['POST'])
 @admin_required
 def tambah_data():
-    """Tambah satu baris data penduduk."""
     Kecamatan, DataPenduduk = get_models()
     body = request.get_json()
-
     required = ['kecamatan_id', 'semester', 'tahun', 'jumlah_penduduk']
     for field in required:
         if field not in body:
             return jsonify({'error': f'Field {field} wajib diisi'}), 400
 
-    # Cek duplikat
     existing = DataPenduduk.query.filter_by(
         kecamatan_id=body['kecamatan_id'],
         semester=body['semester'],
@@ -75,29 +63,28 @@ def tambah_data():
         kecamatan_id=body['kecamatan_id'],
         semester=body['semester'],
         tahun=body['tahun'],
-        jumlah_penduduk=body['jumlah_penduduk']
+        jumlah_penduduk=body['jumlah_penduduk'],
+        jenis_data=body.get('jenis_data', 'testing'),
     )
     db.session.add(baru)
     db.session.commit()
-
     return jsonify({'success': True, 'message': 'Data berhasil ditambahkan', 'data': baru.to_dict()}), 201
 
 
 @admin_bp.route('/data-penduduk/<int:id>', methods=['PUT'])
 @admin_required
 def update_data(id):
-    """Edit data penduduk berdasarkan ID."""
     Kecamatan, DataPenduduk = get_models()
     record = DataPenduduk.query.get_or_404(id)
     body = request.get_json()
-
     if 'jumlah_penduduk' in body:
         record.jumlah_penduduk = body['jumlah_penduduk']
     if 'semester' in body:
         record.semester = body['semester']
     if 'tahun' in body:
         record.tahun = body['tahun']
-
+    if 'jenis_data' in body:
+        record.jenis_data = body['jenis_data']
     db.session.commit()
     return jsonify({'success': True, 'message': 'Data berhasil diperbarui', 'data': record.to_dict()})
 
@@ -105,7 +92,6 @@ def update_data(id):
 @admin_bp.route('/data-penduduk/<int:id>', methods=['DELETE'])
 @admin_required
 def hapus_data(id):
-    """Hapus data penduduk berdasarkan ID."""
     Kecamatan, DataPenduduk = get_models()
     record = DataPenduduk.query.get_or_404(id)
     db.session.delete(record)
@@ -114,16 +100,272 @@ def hapus_data(id):
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# TRIGGER UPDATE / EVALUASI MODEL
+# DINAMIKA KEPENDUDUKAN
+# ═══════════════════════════════════════════════════════════════════════════════
+
+@admin_bp.route('/dinamika', methods=['GET'])
+@admin_required
+def get_all_dinamika():
+    from models.dinamika_kependudukan import DinamikaKependudukan
+    kecamatan_id = request.args.get('kecamatan_id', type=int)
+    query = DinamikaKependudukan.query.order_by(
+        DinamikaKependudukan.kecamatan_id, DinamikaKependudukan.tahun
+    )
+    if kecamatan_id:
+        query = query.filter_by(kecamatan_id=kecamatan_id)
+    data = query.all()
+    return jsonify({'success': True, 'data': [d.to_dict() for d in data]})
+
+
+@admin_bp.route('/dinamika', methods=['POST'])
+@admin_required
+def tambah_dinamika():
+    from models.dinamika_kependudukan import DinamikaKependudukan
+    body = request.get_json()
+    if not body.get('kecamatan_id') or not body.get('tahun'):
+        return jsonify({'error': 'kecamatan_id dan tahun wajib diisi'}), 400
+
+    existing = DinamikaKependudukan.query.filter_by(
+        kecamatan_id=body['kecamatan_id'], tahun=body['tahun']
+    ).first()
+    if existing:
+        return jsonify({'error': 'Data dinamika untuk kecamatan dan tahun ini sudah ada'}), 409
+
+    baru = DinamikaKependudukan(
+        kecamatan_id=body['kecamatan_id'],
+        tahun=body['tahun'],
+        kelahiran=body.get('kelahiran', 0),
+        kematian=body.get('kematian', 0),
+        migrasi_masuk=body.get('migrasi_masuk', 0),
+        migrasi_keluar=body.get('migrasi_keluar', 0),
+    )
+    db.session.add(baru)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Data dinamika berhasil ditambahkan', 'data': baru.to_dict()}), 201
+
+
+@admin_bp.route('/dinamika/<int:id>', methods=['PUT'])
+@admin_required
+def update_dinamika(id):
+    from models.dinamika_kependudukan import DinamikaKependudukan
+    record = DinamikaKependudukan.query.get_or_404(id)
+    body = request.get_json()
+    for field in ['kelahiran', 'kematian', 'migrasi_masuk', 'migrasi_keluar', 'tahun']:
+        if field in body:
+            setattr(record, field, body[field])
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Data dinamika berhasil diperbarui', 'data': record.to_dict()})
+
+
+@admin_bp.route('/dinamika/<int:id>', methods=['DELETE'])
+@admin_required
+def hapus_dinamika(id):
+    from models.dinamika_kependudukan import DinamikaKependudukan
+    record = DinamikaKependudukan.query.get_or_404(id)
+    db.session.delete(record)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Data dinamika berhasil dihapus'})
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# KOMPOSISI AGAMA
+# ═══════════════════════════════════════════════════════════════════════════════
+
+@admin_bp.route('/agama', methods=['GET'])
+@admin_required
+def get_all_agama():
+    from models.komposisi_agama import KomposisiAgama
+    data = KomposisiAgama.query.order_by(KomposisiAgama.kecamatan_id).all()
+    result = []
+    for d in data:
+        row = d.to_dict()
+        row['id'] = d.id
+        result.append(row)
+    return jsonify({'success': True, 'data': result})
+
+
+@admin_bp.route('/agama', methods=['POST'])
+@admin_required
+def tambah_agama():
+    from models.komposisi_agama import KomposisiAgama
+    body = request.get_json()
+    if not body.get('kecamatan_id'):
+        return jsonify({'error': 'kecamatan_id wajib diisi'}), 400
+
+    existing = KomposisiAgama.query.filter_by(kecamatan_id=body['kecamatan_id']).first()
+    if existing:
+        return jsonify({'error': 'Data agama untuk kecamatan ini sudah ada. Gunakan Edit.'}), 409
+
+    baru = KomposisiAgama(
+        kecamatan_id=body['kecamatan_id'],
+        islam=body.get('islam', 0),
+        kristen=body.get('kristen', 0),
+        katolik=body.get('katolik', 0),
+        hindu=body.get('hindu', 0),
+        budha=body.get('budha', 0),
+        khonghucu=body.get('khonghucu', 0),
+        kepercayaan=body.get('kepercayaan', 0),
+        total=body.get('total', 0),
+    )
+    db.session.add(baru)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Data agama berhasil ditambahkan'}), 201
+
+
+@admin_bp.route('/agama/<int:id>', methods=['PUT'])
+@admin_required
+def update_agama(id):
+    from models.komposisi_agama import KomposisiAgama
+    record = KomposisiAgama.query.get_or_404(id)
+    body = request.get_json()
+    for field in ['islam', 'kristen', 'katolik', 'hindu', 'budha', 'khonghucu', 'kepercayaan', 'total']:
+        if field in body:
+            setattr(record, field, body[field])
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Data agama berhasil diperbarui'})
+
+
+@admin_bp.route('/agama/<int:id>', methods=['DELETE'])
+@admin_required
+def hapus_agama(id):
+    from models.komposisi_agama import KomposisiAgama
+    record = KomposisiAgama.query.get_or_404(id)
+    db.session.delete(record)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Data agama berhasil dihapus'})
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# DEMOGRAFIS USIA
+# ═══════════════════════════════════════════════════════════════════════════════
+
+@admin_bp.route('/usia', methods=['GET'])
+@admin_required
+def get_all_usia():
+    from models.demografis_usia import DemografisUsia
+    data = DemografisUsia.query.order_by(DemografisUsia.kecamatan_id).all()
+    result = []
+    for d in data:
+        row = d.to_dict()
+        row['id'] = d.id
+        result.append(row)
+    return jsonify({'success': True, 'data': result})
+
+
+@admin_bp.route('/usia', methods=['POST'])
+@admin_required
+def tambah_usia():
+    from models.demografis_usia import DemografisUsia
+    body = request.get_json()
+    if not body.get('kecamatan_id'):
+        return jsonify({'error': 'kecamatan_id wajib diisi'}), 400
+
+    existing = DemografisUsia.query.filter_by(kecamatan_id=body['kecamatan_id']).first()
+    if existing:
+        return jsonify({'error': 'Data usia untuk kecamatan ini sudah ada. Gunakan Edit.'}), 409
+
+    baru = DemografisUsia(
+        kecamatan_id=body['kecamatan_id'],
+        usia_muda=body.get('usia_muda', 0),
+        usia_produktif=body.get('usia_produktif', 0),
+        usia_lansia=body.get('usia_lansia', 0),
+        total=body.get('total', 0),
+        jenis_kelamin_l=body.get('jenis_kelamin_l', 0),
+        jenis_kelamin_p=body.get('jenis_kelamin_p', 0),
+    )
+    db.session.add(baru)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Data demografis usia berhasil ditambahkan'}), 201
+
+
+@admin_bp.route('/usia/<int:id>', methods=['PUT'])
+@admin_required
+def update_usia(id):
+    from models.demografis_usia import DemografisUsia
+    record = DemografisUsia.query.get_or_404(id)
+    body = request.get_json()
+    for field in ['usia_muda', 'usia_produktif', 'usia_lansia', 'total', 'jenis_kelamin_l', 'jenis_kelamin_p']:
+        if field in body:
+            setattr(record, field, body[field])
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Data demografis usia berhasil diperbarui'})
+
+
+@admin_bp.route('/usia/<int:id>', methods=['DELETE'])
+@admin_required
+def hapus_usia(id):
+    from models.demografis_usia import DemografisUsia
+    record = DemografisUsia.query.get_or_404(id)
+    db.session.delete(record)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Data demografis usia berhasil dihapus'})
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# KOMPOSISI PEKERJAAN
+# ═══════════════════════════════════════════════════════════════════════════════
+
+@admin_bp.route('/pekerjaan', methods=['GET'])
+@admin_required
+def get_all_pekerjaan():
+    from models.komposisi_pekerjaan import KomposisiPekerjaan
+    data = KomposisiPekerjaan.query.order_by(KomposisiPekerjaan.kategori).all()
+    return jsonify({'success': True, 'data': [d.to_dict() for d in data]})
+
+
+@admin_bp.route('/pekerjaan', methods=['POST'])
+@admin_required
+def tambah_pekerjaan():
+    from models.komposisi_pekerjaan import KomposisiPekerjaan
+    body = request.get_json()
+    if not body.get('kategori', '').strip():
+        return jsonify({'error': 'Kategori wajib diisi'}), 400
+
+    existing = KomposisiPekerjaan.query.filter_by(kategori=body['kategori']).first()
+    if existing:
+        return jsonify({'error': f"Kategori '{body['kategori']}' sudah ada"}), 409
+
+    baru = KomposisiPekerjaan(
+        kategori=body['kategori'],
+        jenis_kelamin_l=body.get('jenis_kelamin_l', 0),
+        jenis_kelamin_p=body.get('jenis_kelamin_p', 0),
+        total=body.get('total', 0),
+    )
+    db.session.add(baru)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Kategori pekerjaan berhasil ditambahkan'}), 201
+
+
+@admin_bp.route('/pekerjaan/<int:id>', methods=['PUT'])
+@admin_required
+def update_pekerjaan(id):
+    from models.komposisi_pekerjaan import KomposisiPekerjaan
+    record = KomposisiPekerjaan.query.get_or_404(id)
+    body = request.get_json()
+    for field in ['kategori', 'jenis_kelamin_l', 'jenis_kelamin_p', 'total']:
+        if field in body:
+            setattr(record, field, body[field])
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Kategori pekerjaan berhasil diperbarui'})
+
+
+@admin_bp.route('/pekerjaan/<int:id>', methods=['DELETE'])
+@admin_required
+def hapus_pekerjaan(id):
+    from models.komposisi_pekerjaan import KomposisiPekerjaan
+    record = KomposisiPekerjaan.query.get_or_404(id)
+    db.session.delete(record)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Kategori pekerjaan berhasil dihapus'})
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# EVALUASI MODEL
 # ═══════════════════════════════════════════════════════════════════════════════
 
 @admin_bp.route('/evaluasi/<int:kecamatan_id>', methods=['GET'])
 @admin_required
 def evaluasi_model(kecamatan_id):
-    """
-    Jalankan ulang ARIMA dan DES untuk satu kecamatan,
-    kembalikan metrik evaluasi (MAPE, MAE, RMSE) kedua metode.
-    """
     Kecamatan, DataPenduduk = get_models()
     from services.prediksi import prediksi_arima, prediksi_des
 
@@ -137,11 +379,11 @@ def evaluasi_model(kecamatan_id):
     data_values = [r.jumlah_penduduk for r in records]
     split = int(len(data_values) * 0.8)
     training = data_values[:split]
-    testing = data_values[split:]
+    testing  = data_values[split:]
 
     try:
         hasil_arima = prediksi_arima(training, testing, n_forecast=0)
-        hasil_des = prediksi_des(training, testing, n_forecast=0)
+        hasil_des   = prediksi_des(training, testing, n_forecast=0)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
@@ -152,7 +394,7 @@ def evaluasi_model(kecamatan_id):
         'split': {'training': len(training), 'testing': len(testing)},
         'evaluasi': {
             'ARIMA': hasil_arima['evaluasi'],
-            'DES': hasil_des['evaluasi']
+            'DES':   hasil_des['evaluasi']
         },
         'model_terbaik': (
             'ARIMA' if hasil_arima['evaluasi']['MAPE'] <= hasil_des['evaluasi']['MAPE'] else 'DES'
@@ -160,125 +402,13 @@ def evaluasi_model(kecamatan_id):
     })
 
 
-@admin_bp.route('/evaluasi-semua', methods=['GET'])
-@admin_required
-def evaluasi_semua():
-    """Jalankan evaluasi untuk semua 24 kecamatan, kembalikan ringkasan."""
-    Kecamatan, DataPenduduk = get_models()
-    from services.prediksi import prediksi_arima, prediksi_des
-
-    kecamatan_list = Kecamatan.query.all()
-    hasil = []
-
-    for kec in kecamatan_list:
-        records = DataPenduduk.query.filter_by(kecamatan_id=kec.id)\
-            .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
-        if len(records) < 6:
-            hasil.append({
-                'kecamatan_id': kec.id,
-                'nama': kec.nama_kecamatan,
-                'status': 'data_kurang'
-            })
-            continue
-
-        data_values = [r.jumlah_penduduk for r in records]
-        split = int(len(data_values) * 0.8)
-        training, testing = data_values[:split], data_values[split:]
-
-        try:
-            ev_arima = prediksi_arima(training, testing, n_forecast=0)['evaluasi']
-            ev_des = prediksi_des(training, testing, n_forecast=0)['evaluasi']
-            terbaik = 'ARIMA' if ev_arima['MAPE'] <= ev_des['MAPE'] else 'DES'
-            hasil.append({
-                'kecamatan_id': kec.id,
-                'nama': kec.nama_kecamatan,
-                'jumlah_data': len(data_values),
-                'ARIMA': ev_arima,
-                'DES': ev_des,
-                'model_terbaik': terbaik,
-                'status': 'ok'
-            })
-        except Exception as e:
-            hasil.append({
-                'kecamatan_id': kec.id,
-                'nama': kec.nama_kecamatan,
-                'status': 'error',
-                'error': str(e)
-            })
-
-    return jsonify({'success': True, 'data': hasil})
-
-
 # ═══════════════════════════════════════════════════════════════════════════════
-# UNDUH HASIL PREDIKSI (CSV)
+# UNDUH CSV
 # ═══════════════════════════════════════════════════════════════════════════════
-
-@admin_bp.route('/unduh/prediksi-csv', methods=['GET'])
-@admin_required
-def unduh_prediksi_csv():
-    """
-    Generate CSV berisi hasil prediksi semua kecamatan untuk n semester ke depan.
-    Query param: n_forecast (default 6)
-    """
-    Kecamatan, DataPenduduk = get_models()
-    from services.prediksi import prediksi_arima, prediksi_des
-
-    n_forecast = request.args.get('n_forecast', 6, type=int)
-    kecamatan_list = Kecamatan.query.all()
-
-    output = io.StringIO()
-    writer = csv.writer(output)
-
-    # Header
-    writer.writerow([
-        'Kecamatan', 'Model Terbaik',
-        'MAPE ARIMA (%)', 'MAPE DES (%)',
-        *[f'Prediksi Periode +{i+1}' for i in range(n_forecast)]
-    ])
-
-    for kec in kecamatan_list:
-        records = DataPenduduk.query.filter_by(kecamatan_id=kec.id)\
-            .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
-        if len(records) < 6:
-            writer.writerow([kec.nama_kecamatan, 'Data kurang', '-', '-'] + ['-'] * n_forecast)
-            continue
-
-        data_values = [r.jumlah_penduduk for r in records]
-        split = int(len(data_values) * 0.8)
-        training, testing = data_values[:split], data_values[split:]
-
-        try:
-            hasil_arima = prediksi_arima(training, testing, n_forecast=n_forecast)
-            hasil_des = prediksi_des(training, testing, n_forecast=n_forecast)
-
-            if hasil_arima['evaluasi']['MAPE'] <= hasil_des['evaluasi']['MAPE']:
-                terbaik = 'ARIMA'
-                prediksi = hasil_arima['hasil_prediksi']
-            else:
-                terbaik = 'DES'
-                prediksi = hasil_des['hasil_prediksi']
-
-            writer.writerow([
-                kec.nama_kecamatan,
-                terbaik,
-                round(hasil_arima['evaluasi']['MAPE'], 4),
-                round(hasil_des['evaluasi']['MAPE'], 4),
-                *[round(p) for p in prediksi]
-            ])
-        except Exception as e:
-            writer.writerow([kec.nama_kecamatan, 'Error', '-', '-'] + ['-'] * n_forecast)
-
-    output.seek(0)
-    response = make_response(output.getvalue())
-    response.headers['Content-Disposition'] = 'attachment; filename=hasil_prediksi_penduduk.csv'
-    response.headers['Content-Type'] = 'text/csv; charset=utf-8'
-    return response
-
 
 @admin_bp.route('/unduh/data-penduduk-csv', methods=['GET'])
 @admin_required
 def unduh_data_csv():
-    """Unduh seluruh data historis penduduk sebagai CSV."""
     Kecamatan, DataPenduduk = get_models()
     kecamatan_id = request.args.get('kecamatan_id', type=int)
 
@@ -290,13 +420,12 @@ def unduh_data_csv():
         query = query.filter(DataPenduduk.kecamatan_id == kecamatan_id)
 
     rows = query.all()
-
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(['ID', 'Kecamatan', 'Semester', 'Tahun', 'Jumlah Penduduk'])
-
+    writer.writerow(['ID', 'Kecamatan', 'Semester', 'Tahun', 'Jumlah Penduduk', 'Jenis Data'])
     for dp, kec in rows:
-        writer.writerow([dp.id, kec.nama_kecamatan, dp.semester, dp.tahun, dp.jumlah_penduduk])
+        writer.writerow([dp.id, kec.nama_kecamatan, dp.semester, dp.tahun,
+                         dp.jumlah_penduduk, dp.jenis_data])
 
     output.seek(0)
     response = make_response(output.getvalue())

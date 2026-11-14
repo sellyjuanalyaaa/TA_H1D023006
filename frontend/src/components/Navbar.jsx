@@ -12,7 +12,6 @@ function Navbar() {
       <span style={{ color: 'white', fontWeight: 'bold', fontSize: '16px' }}>
         Prediksi Penduduk Cilacap
       </span>
-      <Link to="/admin">Admin</Link>
       <Link to="/" style={{ color: '#bfdbfe', textDecoration: 'none' }}>Dashboard</Link>
       <Link to="/prediksi" style={{ color: '#bfdbfe', textDecoration: 'none' }}>Prediksi</Link>
       <Link to="/perbandingan" style={{ color: '#bfdbfe', textDecoration: 'none' }}>Perbandingan</Link>
