@@ -370,16 +370,16 @@ def evaluasi_model(kecamatan_id):
     from services.prediksi import prediksi_arima, prediksi_des
 
     kec = Kecamatan.query.get_or_404(kecamatan_id)
-    records = DataPenduduk.query.filter_by(kecamatan_id=kecamatan_id)\
+    training_records = DataPenduduk.query.filter_by(kecamatan_id=kecamatan_id, jenis_data='training')\
+        .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
+    testing_records = DataPenduduk.query.filter_by(kecamatan_id=kecamatan_id, jenis_data='testing')\
         .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
 
-    if len(records) < 6:
-        return jsonify({'error': 'Data tidak cukup (minimal 6 periode)'}), 400
+    if not training_records or not testing_records:
+        return jsonify({'error': 'Data training/testing tidak ditemukan'}), 404
 
-    data_values = [r.jumlah_penduduk for r in records]
-    split = int(len(data_values) * 0.8)
-    training = data_values[:split]
-    testing  = data_values[split:]
+    training = [r.jumlah_penduduk for r in training_records]
+    testing  = [r.jumlah_penduduk for r in testing_records]
 
     try:
         hasil_arima = prediksi_arima(training, testing, n_forecast=0)
@@ -390,7 +390,7 @@ def evaluasi_model(kecamatan_id):
     return jsonify({
         'success': True,
         'kecamatan': kec.nama_kecamatan,
-        'jumlah_data': len(data_values),
+        'jumlah_data': len(training) + len(testing),
         'split': {'training': len(training), 'testing': len(testing)},
         'evaluasi': {
             'ARIMA': hasil_arima['evaluasi'],
@@ -399,6 +399,52 @@ def evaluasi_model(kecamatan_id):
         'model_terbaik': (
             'ARIMA' if hasil_arima['evaluasi']['MAPE'] <= hasil_des['evaluasi']['MAPE'] else 'DES'
         )
+    })
+
+
+@admin_bp.route('/evaluasi-semua', methods=['GET'])
+@admin_required
+def evaluasi_semua_model():
+    Kecamatan, DataPenduduk = get_models()
+    from services.prediksi import prediksi_arima, prediksi_des
+
+    semua_kecamatan = Kecamatan.query.order_by(Kecamatan.id).all()
+    hasil = []
+
+    for kec in semua_kecamatan:
+        training_records = DataPenduduk.query.filter_by(kecamatan_id=kec.id, jenis_data='training')\
+            .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
+        testing_records = DataPenduduk.query.filter_by(kecamatan_id=kec.id, jenis_data='testing')\
+            .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
+
+        if not training_records or not testing_records:
+            continue
+
+        training = [r.jumlah_penduduk for r in training_records]
+        testing  = [r.jumlah_penduduk for r in testing_records]
+
+        try:
+            hasil_arima = prediksi_arima(training, testing, n_forecast=0)
+            hasil_des   = prediksi_des(training, testing, n_forecast=0)
+        except Exception:
+            continue
+
+        hasil.append({
+            'kecamatan_id': kec.id,
+            'nama_kecamatan': kec.nama_kecamatan,
+            'evaluasi': {
+                'ARIMA': hasil_arima['evaluasi'],
+                'DES':   hasil_des['evaluasi']
+            },
+            'model_terbaik': (
+                'ARIMA' if hasil_arima['evaluasi']['MAPE'] <= hasil_des['evaluasi']['MAPE'] else 'DES'
+            )
+        })
+
+    return jsonify({
+        'success': True,
+        'total': len(hasil),
+        'data': hasil
     })
 
 
@@ -430,5 +476,58 @@ def unduh_data_csv():
     output.seek(0)
     response = make_response(output.getvalue())
     response.headers['Content-Disposition'] = 'attachment; filename=data_penduduk_cilacap.csv'
+    response.headers['Content-Type'] = 'text/csv; charset=utf-8'
+    return response
+
+
+@admin_bp.route('/unduh/prediksi-csv', methods=['GET'])
+@admin_required
+def unduh_prediksi_csv():
+    Kecamatan, DataPenduduk = get_models()
+    from services.prediksi import prediksi_arima, prediksi_des
+
+    n_forecast = 4
+    semua_kecamatan = Kecamatan.query.order_by(Kecamatan.nama_kecamatan).all()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['Kecamatan', 'Metode', 'Periode', 'Jumlah Prediksi'])
+
+    for kec in semua_kecamatan:
+        training_records = DataPenduduk.query.filter_by(kecamatan_id=kec.id, jenis_data='training')\
+            .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
+        testing_records = DataPenduduk.query.filter_by(kecamatan_id=kec.id, jenis_data='testing')\
+            .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
+
+        if not training_records or not testing_records:
+            continue
+
+        training = [r.jumlah_penduduk for r in training_records]
+        testing  = [r.jumlah_penduduk for r in testing_records]
+
+        try:
+            hasil_arima = prediksi_arima(training, testing, n_forecast=n_forecast)
+            hasil_des   = prediksi_des(training, testing, n_forecast=n_forecast)
+        except Exception:
+            continue
+
+        last = testing_records[-1]
+        last_tahun = last.tahun
+        last_sem = last.semester
+        periode_forecast = []
+        for _ in range(n_forecast):
+            last_sem += 1
+            if last_sem > 2:
+                last_sem = 1
+                last_tahun += 1
+            periode_forecast.append(f"Sem{last_sem}-{last_tahun}")
+
+        for metode_nama, hasil in [('ARIMA', hasil_arima), ('DES', hasil_des)]:
+            for periode, nilai in zip(periode_forecast, hasil['hasil_prediksi']):
+                writer.writerow([kec.nama_kecamatan, metode_nama, periode, round(nilai)])
+
+    output.seek(0)
+    response = make_response(output.getvalue())
+    response.headers['Content-Disposition'] = 'attachment; filename=prediksi_penduduk_cilacap.csv'
     response.headers['Content-Type'] = 'text/csv; charset=utf-8'
     return response
