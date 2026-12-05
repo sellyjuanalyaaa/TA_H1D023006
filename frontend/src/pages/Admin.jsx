@@ -1,48 +1,107 @@
 import { useState, useEffect } from 'react';
+import {
+  Lock,
+  ShieldCheck,
+  LogOut,
+  ArrowLeft,
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  Users,
+  TrendingUp,
+  Landmark,
+  Baby,
+  Briefcase,
+  AlertTriangle,
+  Loader2,
+} from 'lucide-react';
 
 const API = 'http://localhost:5000/api';
 
-// ─── Helper ───────────────────────────────────────────────────────────────────
 const fmt = (n) => (n ?? 0).toLocaleString('id-ID');
+
+const inputClass =
+  'w-full px-3.5 py-2.5 text-sm bg-[#F6F9F9] border border-[#046161]/25 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#046161]/30 focus:border-[#046161] transition-colors';
+
+const btnPrimaryClass =
+  'inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] bg-[#046161] hover:bg-[#034A4A] disabled:opacity-50 text-white px-4 py-2 rounded-xl font-bold text-sm shadow-xs transition-colors';
+
+const btnSecondaryClass =
+  'inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[32px] bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors';
+
+const btnDangerClass =
+  'inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[32px] bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors';
 
 function Badge({ children, color = 'blue' }) {
   const colors = {
-    blue:  { background: '#dbeafe', color: '#1d4ed8' },
-    green: { background: '#dcfce7', color: '#15803d' },
-    gray:  { background: '#f3f4f6', color: '#374151' },
+    blue:  'bg-blue-100 text-blue-700 border-blue-200',
+    green: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+    gray:  'bg-slate-100 text-slate-700 border-slate-200',
   };
   return (
-    <span style={{
-      ...colors[color],
-      padding: '2px 8px',
-      borderRadius: 12,
-      fontSize: 12,
-      fontWeight: 600,
-    }}>{children}</span>
+    <span
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+        colors[color] || colors.gray
+      }`}
+    >
+      {children}
+    </span>
   );
 }
 
 function Alert({ type = 'error', msg, onClose }) {
   if (!msg) return null;
   const styles = {
-    error:   { background: '#fee2e2', color: '#991b1b', border: '1px solid #fca5a5' },
-    success: { background: '#dcfce7', color: '#166534', border: '1px solid #86efac' },
+    error:   'bg-red-50 text-red-800 border-red-200',
+    success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   };
   return (
-    <div style={{ ...styles[type], padding: '10px 14px', borderRadius: 8, marginBottom: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <div
+      className={`${
+        styles[type] || styles.error
+      } border px-4 py-3 rounded-2xl mb-4 flex items-center justify-between gap-3 text-sm font-medium`}
+    >
       <span>{msg}</span>
-      <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: 'inherit' }}>✕</button>
+      <button
+        type="button"
+        onClick={onClose}
+        className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] inline-flex items-center justify-center rounded-lg hover:bg-black/5 text-current transition-colors"
+        aria-label="Tutup pesan"
+      >
+        <X className="w-4 h-4" aria-hidden="true" />
+      </button>
     </div>
   );
 }
 
 function Modal({ title, onClose, children }) {
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
-      <div style={{ background: 'white', borderRadius: 12, padding: 24, width: '100%', maxWidth: 520, maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <h3 style={{ margin: 0, fontSize: 16, color: '#1e3a5f' }}>{title}</h3>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: '#6b7280' }}>✕</button>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 bg-slate-900/55 flex items-center justify-center z-[1200] p-4"
+    >
+      <div className="bg-white rounded-2xl border border-[#046161]/20 p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
+        <div className="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
+          <h3 className="text-base font-extrabold text-[#046161]">{title}</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+            aria-label="Tutup modal"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
         </div>
         {children}
       </div>
@@ -52,35 +111,14 @@ function Modal({ title, onClose, children }) {
 
 function FormField({ label, children }) {
   return (
-    <div style={{ marginBottom: 14 }}>
-      <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 4 }}>{label}</label>
+    <div className="mb-3.5">
+      <label className="block text-xs font-bold text-slate-700 mb-1.5">{label}</label>
       {children}
     </div>
   );
 }
 
-const inputStyle = {
-  width: '100%', padding: '8px 10px', border: '1px solid #d1d5db',
-  borderRadius: 6, fontSize: 14, boxSizing: 'border-box',
-};
 
-const btnPrimary = {
-  background: '#1e40af', color: 'white', border: 'none',
-  padding: '8px 20px', borderRadius: 6, cursor: 'pointer', fontWeight: 600, fontSize: 14,
-};
-const btnDanger = {
-  background: '#dc2626', color: 'white', border: 'none',
-  padding: '5px 12px', borderRadius: 5, cursor: 'pointer', fontSize: 12,
-};
-const btnSecondary = {
-  background: '#f3f4f6', color: '#374151', border: '1px solid #d1d5db',
-  padding: '5px 12px', borderRadius: 5, cursor: 'pointer', fontSize: 12,
-};
-
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// LOGIN
-// ═══════════════════════════════════════════════════════════════════════════════
 function Login({ onLogin }) {
   const [form, setForm] = useState({ username: '', password: '' });
   const [err, setErr] = useState('');
@@ -103,22 +141,43 @@ function Login({ onLogin }) {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f0f4ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ background: 'white', borderRadius: 16, padding: 40, width: 360, boxShadow: '0 4px 24px rgba(0,0,0,0.1)' }}>
-        <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <div style={{ fontSize: 36, marginBottom: 8 }}>🔐</div>
-          <h2 style={{ margin: 0, color: '#1e3a5f' }}>Admin Panel</h2>
-          <p style={{ margin: '4px 0 0', color: '#6b7280', fontSize: 13 }}>Sistem Prediksi Penduduk Cilacap</p>
+    <div className="min-h-[calc(100vh-4rem)] bg-batik-teal flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl border border-[#C8B682]/40 p-8 sm:p-10 w-full max-w-md shadow-2xl">
+        <div className="text-center mb-7">
+          <div className="w-14 h-14 mx-auto mb-3 rounded-xl bg-[#046161]/10 text-[#046161] flex items-center justify-center ring-1 ring-[#046161]/20">
+            <Lock className="w-7 h-7" aria-hidden="true" />
+          </div>
+          <h1 className="text-xl font-extrabold text-slate-900">Admin Panel</h1>
+          <p className="mt-1 text-xs font-medium text-slate-600">
+            Sistem Prediksi Penduduk Kabupaten Cilacap
+          </p>
         </div>
+
         <Alert type="error" msg={err} onClose={() => setErr('')} />
+
         <form onSubmit={submit}>
           <FormField label="Username">
-            <input style={inputStyle} value={form.username} onChange={e => setForm(p => ({...p, username: e.target.value}))} required />
+            <input
+              className={inputClass}
+              value={form.username}
+              onChange={e => setForm(p => ({ ...p, username: e.target.value }))}
+              required
+            />
           </FormField>
           <FormField label="Password">
-            <input style={inputStyle} type="password" value={form.password} onChange={e => setForm(p => ({...p, password: e.target.value}))} required />
+            <input
+              className={inputClass}
+              type="password"
+              value={form.password}
+              onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
+              required
+            />
           </FormField>
-          <button type="submit" style={{ ...btnPrimary, width: '100%', padding: '10px', marginTop: 8 }} disabled={loading}>
+          <button
+            type="submit"
+            className={`${btnPrimaryClass} w-full py-3 mt-2`}
+            disabled={loading}
+          >
             {loading ? 'Masuk...' : 'Masuk'}
           </button>
         </form>
@@ -128,9 +187,6 @@ function Login({ onLogin }) {
 }
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TAB 1 — DATA PENDUDUK
-// ═══════════════════════════════════════════════════════════════════════════════
 function TabDataPenduduk({ kecamatanList }) {
   const [data, setData] = useState([]);
   const [filterKec, setFilterKec] = useState('');
@@ -193,49 +249,60 @@ function TabDataPenduduk({ kecamatanList }) {
 
   return (
     <div>
-      <Alert {...(alert||{})} onClose={() => setAlert(null)} />
+      <Alert {...(alert || {})} onClose={() => setAlert(null)} />
 
-      <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-        <select style={{ ...inputStyle, width: 200 }} value={filterKec} onChange={e => setFilterKec(e.target.value)}>
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <select aria-label="Filter kecamatan" className={`${inputClass} !w-52`} value={filterKec} onChange={e => setFilterKec(e.target.value)}>
           <option value="">Semua Kecamatan</option>
           {kecamatanList.map(k => <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>)}
         </select>
-        <select style={{ ...inputStyle, width: 160 }} value={filterJenis} onChange={e => setFilterJenis(e.target.value)}>
+        <select aria-label="Filter jenis data" className={`${inputClass} !w-44`} value={filterJenis} onChange={e => setFilterJenis(e.target.value)}>
           <option value="">Semua Jenis</option>
           <option value="training">Training</option>
           <option value="testing">Testing</option>
         </select>
-        <button style={btnPrimary} onClick={openTambah}>+ Tambah Data</button>
-        <span style={{ color: '#6b7280', fontSize: 13, alignSelf: 'center' }}>{data.length} baris</span>
+        <button type="button" className={btnPrimaryClass} onClick={openTambah}>
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          Tambah Data
+        </button>
+        <span className="text-xs font-bold text-slate-600 ml-auto">{data.length} baris</span>
       </div>
 
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+      <div className="overflow-x-auto rounded-2xl border border-[#046161]/20">
+        <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
-            <tr style={{ background: '#f8fafc' }}>
+            <tr className="bg-[#046161] text-white">
               {['ID','Kecamatan','Sem','Tahun','Jumlah Penduduk','Jenis','Aksi'].map(h => (
-                <th key={h} style={{ padding: '8px 10px', textAlign: 'left', borderBottom: '2px solid #e2e8f0', whiteSpace: 'nowrap' }}>{h}</th>
+                <th key={h} className="px-3.5 py-3 text-left text-xs font-bold uppercase tracking-wider whitespace-nowrap">
+                  {h}
+                </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-slate-100">
             {loading ? (
-              <tr><td colSpan={7} style={{ padding: 24, textAlign: 'center', color: '#6b7280' }}>Memuat...</td></tr>
+              <tr><td colSpan={7} className="p-8 text-center text-slate-500">Memuat...</td></tr>
             ) : data.length === 0 ? (
-              <tr><td colSpan={7} style={{ padding: 24, textAlign: 'center', color: '#6b7280' }}>Belum ada data</td></tr>
-            ) : data.map(row => (
-              <tr key={row.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                <td style={{ padding: '7px 10px', color: '#6b7280' }}>{row.id}</td>
-                <td style={{ padding: '7px 10px' }}>{kecNama(row.kecamatan_id)}</td>
-                <td style={{ padding: '7px 10px' }}>{row.semester}</td>
-                <td style={{ padding: '7px 10px' }}>{row.tahun}</td>
-                <td style={{ padding: '7px 10px', fontWeight: 600 }}>{fmt(row.jumlah_penduduk)}</td>
-                <td style={{ padding: '7px 10px' }}>
+              <tr><td colSpan={7} className="p-8 text-center text-slate-500">Belum ada data</td></tr>
+            ) : data.map((row, idx) => (
+              <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'} hover:bg-[#046161]/5 transition-colors`}>
+                <td className="px-3.5 py-2.5 text-slate-500">{row.id}</td>
+                <td className="px-3.5 py-2.5 font-medium text-slate-800">{kecNama(row.kecamatan_id)}</td>
+                <td className="px-3.5 py-2.5 text-slate-700">{row.semester}</td>
+                <td className="px-3.5 py-2.5 text-slate-700">{row.tahun}</td>
+                <td className="px-3.5 py-2.5 font-bold text-slate-900">{fmt(row.jumlah_penduduk)}</td>
+                <td className="px-3.5 py-2.5">
                   <Badge color={row.jenis_data === 'training' ? 'blue' : 'green'}>{row.jenis_data}</Badge>
                 </td>
-                <td style={{ padding: '7px 10px', display: 'flex', gap: 6 }}>
-                  <button style={btnSecondary} onClick={() => openEdit(row)}>Edit</button>
-                  <button style={btnDanger} onClick={() => hapus(row.id)}>Hapus</button>
+                <td className="px-3.5 py-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <button className={btnSecondaryClass} onClick={() => openEdit(row)}>
+                      <Pencil className="w-3 h-3" /> Edit
+                    </button>
+                    <button className={btnDangerClass} onClick={() => hapus(row.id)}>
+                      <Trash2 className="w-3 h-3" /> Hapus
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -246,34 +313,34 @@ function TabDataPenduduk({ kecamatanList }) {
       {modal && (
         <Modal title={modal === 'tambah' ? 'Tambah Data Penduduk' : 'Edit Data Penduduk'} onClose={() => setModal(null)}>
           <FormField label="Kecamatan">
-            <select style={inputStyle} value={form.kecamatan_id} onChange={e => setForm(p => ({...p, kecamatan_id: e.target.value}))}>
+            <select className={inputClass} value={form.kecamatan_id} onChange={e => setForm(p => ({ ...p, kecamatan_id: e.target.value }))}>
               <option value="">Pilih kecamatan</option>
               {kecamatanList.map(k => <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>)}
             </select>
           </FormField>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div className="grid grid-cols-2 gap-3">
             <FormField label="Semester">
-              <select style={inputStyle} value={form.semester} onChange={e => setForm(p => ({...p, semester: Number(e.target.value)}))}>
+              <select className={inputClass} value={form.semester} onChange={e => setForm(p => ({ ...p, semester: Number(e.target.value) }))}>
                 <option value={1}>1</option>
                 <option value={2}>2</option>
               </select>
             </FormField>
             <FormField label="Tahun">
-              <input style={inputStyle} type="number" value={form.tahun} onChange={e => setForm(p => ({...p, tahun: Number(e.target.value)}))} />
+              <input className={inputClass} type="number" value={form.tahun} onChange={e => setForm(p => ({ ...p, tahun: Number(e.target.value) }))} />
             </FormField>
           </div>
           <FormField label="Jumlah Penduduk">
-            <input style={inputStyle} type="number" value={form.jumlah_penduduk} onChange={e => setForm(p => ({...p, jumlah_penduduk: e.target.value}))} />
+            <input className={inputClass} type="number" value={form.jumlah_penduduk} onChange={e => setForm(p => ({ ...p, jumlah_penduduk: e.target.value }))} />
           </FormField>
           <FormField label="Jenis Data">
-            <select style={inputStyle} value={form.jenis_data} onChange={e => setForm(p => ({...p, jenis_data: e.target.value}))}>
+            <select className={inputClass} value={form.jenis_data} onChange={e => setForm(p => ({ ...p, jenis_data: e.target.value }))}>
               <option value="testing">Testing (data terbaru/evaluasi)</option>
               <option value="training">Training (data historis/model)</option>
             </select>
           </FormField>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20 }}>
-            <button style={btnSecondary} onClick={() => setModal(null)}>Batal</button>
-            <button style={btnPrimary} onClick={simpan}>Simpan</button>
+          <div className="flex justify-end gap-2.5 mt-6">
+            <button className={btnSecondaryClass} onClick={() => setModal(null)}>Batal</button>
+            <button className={btnPrimaryClass} onClick={simpan}>Simpan</button>
           </div>
         </Modal>
       )}
@@ -282,9 +349,6 @@ function TabDataPenduduk({ kecamatanList }) {
 }
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TAB 2 — DINAMIKA KEPENDUDUKAN
-// ═══════════════════════════════════════════════════════════════════════════════
 function TabDinamika({ kecamatanList }) {
   const [data, setData] = useState([]);
   const [filterKec, setFilterKec] = useState('');
@@ -345,44 +409,55 @@ function TabDinamika({ kecamatanList }) {
 
   return (
     <div>
-      <Alert {...(alert||{})} onClose={() => setAlert(null)} />
-      <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-        <select style={{ ...inputStyle, width: 200 }} value={filterKec} onChange={e => setFilterKec(e.target.value)}>
+      <Alert {...(alert || {})} onClose={() => setAlert(null)} />
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <select aria-label="Filter kecamatan dinamika" className={`${inputClass} !w-52`} value={filterKec} onChange={e => setFilterKec(e.target.value)}>
           <option value="">Semua Kecamatan</option>
           {kecamatanList.map(k => <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>)}
         </select>
-        <button style={btnPrimary} onClick={() => { setForm(emptyForm()); setModal('tambah'); }}>+ Tambah Data</button>
-        <span style={{ color: '#6b7280', fontSize: 13, alignSelf: 'center' }}>{data.length} baris</span>
+        <button type="button" className={btnPrimaryClass} onClick={() => { setForm(emptyForm()); setModal('tambah'); }}>
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          Tambah Data
+        </button>
+        <span className="text-xs font-bold text-slate-600 ml-auto">{data.length} baris</span>
       </div>
 
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+      <div className="overflow-x-auto rounded-2xl border border-[#046161]/20">
+        <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
-            <tr style={{ background: '#f8fafc' }}>
+            <tr className="bg-[#046161] text-white">
               {['ID','Kecamatan','Tahun','Kelahiran','Kematian','Migrasi Masuk','Migrasi Keluar','Pertumbuhan Alami','Migrasi Neto','Aksi'].map(h => (
-                <th key={h} style={{ padding: '8px 10px', textAlign: 'left', borderBottom: '2px solid #e2e8f0', whiteSpace: 'nowrap' }}>{h}</th>
+                <th key={h} className="px-3.5 py-3 text-left text-xs font-bold uppercase tracking-wider whitespace-nowrap">
+                  {h}
+                </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-slate-100">
             {loading ? (
-              <tr><td colSpan={10} style={{ padding: 24, textAlign: 'center', color: '#6b7280' }}>Memuat...</td></tr>
+              <tr><td colSpan={10} className="p-8 text-center text-slate-500">Memuat...</td></tr>
             ) : data.length === 0 ? (
-              <tr><td colSpan={10} style={{ padding: 24, textAlign: 'center', color: '#6b7280' }}>Belum ada data</td></tr>
-            ) : data.map(row => (
-              <tr key={row.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                <td style={{ padding: '7px 10px', color: '#6b7280' }}>{row.id}</td>
-                <td style={{ padding: '7px 10px' }}>{kecNama(row.kecamatan_id)}</td>
-                <td style={{ padding: '7px 10px' }}>{row.tahun}</td>
-                <td style={{ padding: '7px 10px', color: '#16a34a' }}>{fmt(row.kelahiran)}</td>
-                <td style={{ padding: '7px 10px', color: '#dc2626' }}>{fmt(row.kematian)}</td>
-                <td style={{ padding: '7px 10px', color: '#2563eb' }}>{fmt(row.migrasi_masuk)}</td>
-                <td style={{ padding: '7px 10px', color: '#d97706' }}>{fmt(row.migrasi_keluar)}</td>
-                <td style={{ padding: '7px 10px', fontWeight: 600 }}>{fmt(row.pertumbuhan_alami)}</td>
-                <td style={{ padding: '7px 10px', fontWeight: 600 }}>{fmt(row.migrasi_neto)}</td>
-                <td style={{ padding: '7px 10px', display: 'flex', gap: 6 }}>
-                  <button style={btnSecondary} onClick={() => { setForm({ ...row }); setModal({ edit: row }); }}>Edit</button>
-                  <button style={btnDanger} onClick={() => hapus(row.id)}>Hapus</button>
+              <tr><td colSpan={10} className="p-8 text-center text-slate-500">Belum ada data</td></tr>
+            ) : data.map((row, idx) => (
+              <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'} hover:bg-[#046161]/5 transition-colors`}>
+                <td className="px-3.5 py-2.5 text-slate-500">{row.id}</td>
+                <td className="px-3.5 py-2.5 font-medium text-slate-800">{kecNama(row.kecamatan_id)}</td>
+                <td className="px-3.5 py-2.5 text-slate-700">{row.tahun}</td>
+                <td className="px-3.5 py-2.5 text-emerald-600 font-medium">{fmt(row.kelahiran)}</td>
+                <td className="px-3.5 py-2.5 text-red-600 font-medium">{fmt(row.kematian)}</td>
+                <td className="px-3.5 py-2.5 text-blue-600 font-medium">{fmt(row.migrasi_masuk)}</td>
+                <td className="px-3.5 py-2.5 text-amber-600 font-medium">{fmt(row.migrasi_keluar)}</td>
+                <td className="px-3.5 py-2.5 font-bold text-slate-900">{fmt(row.pertumbuhan_alami)}</td>
+                <td className="px-3.5 py-2.5 font-bold text-slate-900">{fmt(row.migrasi_neto)}</td>
+                <td className="px-3.5 py-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <button className={btnSecondaryClass} onClick={() => { setForm({ ...row }); setModal({ edit: row }); }}>
+                      <Pencil className="w-3 h-3" /> Edit
+                    </button>
+                    <button className={btnDangerClass} onClick={() => hapus(row.id)}>
+                      <Trash2 className="w-3 h-3" /> Hapus
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -393,29 +468,34 @@ function TabDinamika({ kecamatanList }) {
       {modal && (
         <Modal title={modal === 'tambah' ? 'Tambah Dinamika Kependudukan' : 'Edit Dinamika Kependudukan'} onClose={() => setModal(null)}>
           <FormField label="Kecamatan">
-            <select style={inputStyle} value={form.kecamatan_id} onChange={e => setForm(p => ({...p, kecamatan_id: e.target.value}))}>
+            <select className={inputClass} value={form.kecamatan_id} onChange={e => setForm(p => ({ ...p, kecamatan_id: e.target.value }))}>
               <option value="">Pilih kecamatan</option>
               {kecamatanList.map(k => <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>)}
             </select>
           </FormField>
           <FormField label="Tahun">
-            <input style={inputStyle} type="number" value={form.tahun} onChange={e => setForm(p => ({...p, tahun: Number(e.target.value)}))} />
+            <input className={inputClass} type="number" value={form.tahun} onChange={e => setForm(p => ({ ...p, tahun: Number(e.target.value) }))} />
           </FormField>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div className="grid grid-cols-2 gap-3">
             {fields.map(f => (
               <FormField key={f.key} label={f.label}>
-                <input style={inputStyle} type="number" min={0} value={form[f.key] || 0}
-                  onChange={e => setForm(p => ({...p, [f.key]: Number(e.target.value)}))} />
+                <input
+                  className={inputClass}
+                  type="number"
+                  min={0}
+                  value={form[f.key] || 0}
+                  onChange={e => setForm(p => ({ ...p, [f.key]: Number(e.target.value) }))}
+                />
               </FormField>
             ))}
           </div>
-          <div style={{ background: '#f0f9ff', padding: 10, borderRadius: 6, fontSize: 13, marginTop: 4 }}>
-            Pertumbuhan alami: <strong>{((form.kelahiran||0) - (form.kematian||0)).toLocaleString('id-ID')}</strong> &nbsp;|&nbsp;
-            Migrasi neto: <strong>{((form.migrasi_masuk||0) - (form.migrasi_keluar||0)).toLocaleString('id-ID')}</strong>
+          <div className="bg-[#046161]/8 border border-[#046161]/15 px-4 py-2.5 rounded-xl text-xs text-slate-700 mt-1">
+            Pertumbuhan alami: <strong className="text-[#046161]">{((form.kelahiran || 0) - (form.kematian || 0)).toLocaleString('id-ID')}</strong> &nbsp;|&nbsp;
+            Migrasi neto: <strong className="text-[#046161]">{((form.migrasi_masuk || 0) - (form.migrasi_keluar || 0)).toLocaleString('id-ID')}</strong>
           </div>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20 }}>
-            <button style={btnSecondary} onClick={() => setModal(null)}>Batal</button>
-            <button style={btnPrimary} onClick={simpan}>Simpan</button>
+          <div className="flex justify-end gap-2.5 mt-6">
+            <button className={btnSecondaryClass} onClick={() => setModal(null)}>Batal</button>
+            <button className={btnPrimaryClass} onClick={simpan}>Simpan</button>
           </div>
         </Modal>
       )}
@@ -424,9 +504,6 @@ function TabDinamika({ kecamatanList }) {
 }
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TAB 3 — KOMPOSISI AGAMA
-// ═══════════════════════════════════════════════════════════════════════════════
 function TabAgama({ kecamatanList }) {
   const [data, setData] = useState([]);
   const [modal, setModal] = useState(null);
@@ -434,7 +511,7 @@ function TabAgama({ kecamatanList }) {
   const [alert, setAlert] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const agamaFields = ['islam','kristen','katolik','hindu','budha','khonghucu','kepercayaan'];
+  const agamaFields = ['islam', 'kristen', 'katolik', 'hindu', 'budha', 'khonghucu', 'kepercayaan'];
 
   const load = async () => {
     setLoading(true);
@@ -481,36 +558,47 @@ function TabAgama({ kecamatanList }) {
 
   return (
     <div>
-      <Alert {...(alert||{})} onClose={() => setAlert(null)} />
-      <div style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
-        <button style={btnPrimary} onClick={() => { setForm(emptyForm()); setModal('tambah'); }}>+ Tambah Data</button>
-        <span style={{ color: '#6b7280', fontSize: 13, alignSelf: 'center' }}>{data.length} kecamatan</span>
+      <Alert {...(alert || {})} onClose={() => setAlert(null)} />
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <button className={btnPrimaryClass} onClick={() => { setForm(emptyForm()); setModal('tambah'); }}>
+          <Plus className="w-4 h-4" />
+          Tambah Data
+        </button>
+        <span className="text-xs font-bold text-slate-500 ml-auto">{data.length} kecamatan</span>
       </div>
 
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+      <div className="overflow-x-auto rounded-2xl border border-[#046161]/20">
+        <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
-            <tr style={{ background: '#f8fafc' }}>
+            <tr className="bg-[#046161] text-white">
               {['Kecamatan','Islam','Kristen','Katolik','Hindu','Budha','Konghucu','Kepercayaan','Total','Aksi'].map(h => (
-                <th key={h} style={{ padding: '8px 10px', textAlign: 'left', borderBottom: '2px solid #e2e8f0', whiteSpace: 'nowrap' }}>{h}</th>
+                <th key={h} className="px-3.5 py-3 text-left text-xs font-bold uppercase tracking-wider whitespace-nowrap">
+                  {h}
+                </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-slate-100">
             {loading ? (
-              <tr><td colSpan={10} style={{ padding: 24, textAlign: 'center', color: '#6b7280' }}>Memuat...</td></tr>
+              <tr><td colSpan={10} className="p-8 text-center text-slate-500">Memuat...</td></tr>
             ) : data.length === 0 ? (
-              <tr><td colSpan={10} style={{ padding: 24, textAlign: 'center', color: '#6b7280' }}>Belum ada data</td></tr>
-            ) : data.map(row => (
-              <tr key={row.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                <td style={{ padding: '7px 10px', fontWeight: 600 }}>{kecNama(row.kecamatan_id)}</td>
+              <tr><td colSpan={10} className="p-8 text-center text-slate-500">Belum ada data</td></tr>
+            ) : data.map((row, idx) => (
+              <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'} hover:bg-[#046161]/5 transition-colors`}>
+                <td className="px-3.5 py-2.5 font-bold text-slate-900">{kecNama(row.kecamatan_id)}</td>
                 {agamaFields.map(f => (
-                  <td key={f} style={{ padding: '7px 10px' }}>{fmt(row[f])}</td>
+                  <td key={f} className="px-3.5 py-2.5 text-slate-700">{fmt(row[f])}</td>
                 ))}
-                <td style={{ padding: '7px 10px', fontWeight: 600 }}>{fmt(row.total)}</td>
-                <td style={{ padding: '7px 10px', display: 'flex', gap: 6 }}>
-                  <button style={btnSecondary} onClick={() => { setForm({ ...row }); setModal({ edit: row }); }}>Edit</button>
-                  <button style={btnDanger} onClick={() => hapus(row.id)}>Hapus</button>
+                <td className="px-3.5 py-2.5 font-bold text-slate-900">{fmt(row.total)}</td>
+                <td className="px-3.5 py-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <button className={btnSecondaryClass} onClick={() => { setForm({ ...row }); setModal({ edit: row }); }}>
+                      <Pencil className="w-3 h-3" /> Edit
+                    </button>
+                    <button className={btnDangerClass} onClick={() => hapus(row.id)}>
+                      <Trash2 className="w-3 h-3" /> Hapus
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -521,25 +609,30 @@ function TabAgama({ kecamatanList }) {
       {modal && (
         <Modal title={modal === 'tambah' ? 'Tambah Komposisi Agama' : 'Edit Komposisi Agama'} onClose={() => setModal(null)}>
           <FormField label="Kecamatan">
-            <select style={inputStyle} value={form.kecamatan_id} onChange={e => setForm(p => ({...p, kecamatan_id: e.target.value}))}>
+            <select className={inputClass} value={form.kecamatan_id} onChange={e => setForm(p => ({ ...p, kecamatan_id: e.target.value }))}>
               <option value="">Pilih kecamatan</option>
               {kecamatanList.map(k => <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>)}
             </select>
           </FormField>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div className="grid grid-cols-2 gap-3">
             {agamaFields.map(f => (
               <FormField key={f} label={f.charAt(0).toUpperCase() + f.slice(1)}>
-                <input style={inputStyle} type="number" min={0} value={form[f] || 0}
-                  onChange={e => setForm(p => ({...p, [f]: Number(e.target.value)}))} />
+                <input
+                  className={inputClass}
+                  type="number"
+                  min={0}
+                  value={form[f] || 0}
+                  onChange={e => setForm(p => ({ ...p, [f]: Number(e.target.value) }))}
+                />
               </FormField>
             ))}
           </div>
-          <div style={{ background: '#f0f9ff', padding: 10, borderRadius: 6, fontSize: 13, marginTop: 4 }}>
-            Total otomatis: <strong>{totalForm.toLocaleString('id-ID')}</strong>
+          <div className="bg-[#046161]/8 border border-[#046161]/15 px-4 py-2.5 rounded-xl text-xs text-slate-700 mt-1">
+            Total otomatis: <strong className="text-[#046161]">{totalForm.toLocaleString('id-ID')}</strong>
           </div>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20 }}>
-            <button style={btnSecondary} onClick={() => setModal(null)}>Batal</button>
-            <button style={btnPrimary} onClick={simpan}>Simpan</button>
+          <div className="flex justify-end gap-2.5 mt-6">
+            <button className={btnSecondaryClass} onClick={() => setModal(null)}>Batal</button>
+            <button className={btnPrimaryClass} onClick={simpan}>Simpan</button>
           </div>
         </Modal>
       )}
@@ -548,9 +641,6 @@ function TabAgama({ kecamatanList }) {
 }
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TAB 4 — DEMOGRAFIS USIA
-// ═══════════════════════════════════════════════════════════════════════════════
 function TabUsia({ kecamatanList }) {
   const [data, setData] = useState([]);
   const [modal, setModal] = useState(null);
@@ -583,7 +673,7 @@ function TabUsia({ kecamatanList }) {
     jenis_kelamin_l: 0, jenis_kelamin_p: 0,
   });
 
-  const totalUsia = (Number(form.usia_muda)||0) + (Number(form.usia_produktif)||0) + (Number(form.usia_lansia)||0);
+  const totalUsia = (Number(form.usia_muda) || 0) + (Number(form.usia_produktif) || 0) + (Number(form.usia_lansia) || 0);
 
   const simpan = async () => {
     try {
@@ -612,38 +702,49 @@ function TabUsia({ kecamatanList }) {
 
   return (
     <div>
-      <Alert {...(alert||{})} onClose={() => setAlert(null)} />
-      <div style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
-        <button style={btnPrimary} onClick={() => { setForm(emptyForm()); setModal('tambah'); }}>+ Tambah Data</button>
-        <span style={{ color: '#6b7280', fontSize: 13, alignSelf: 'center' }}>{data.length} kecamatan</span>
+      <Alert {...(alert || {})} onClose={() => setAlert(null)} />
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <button className={btnPrimaryClass} onClick={() => { setForm(emptyForm()); setModal('tambah'); }}>
+          <Plus className="w-4 h-4" />
+          Tambah Data
+        </button>
+        <span className="text-xs font-bold text-slate-500 ml-auto">{data.length} kecamatan</span>
       </div>
 
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+      <div className="overflow-x-auto rounded-2xl border border-[#046161]/20">
+        <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
-            <tr style={{ background: '#f8fafc' }}>
+            <tr className="bg-[#046161] text-white">
               {['Kecamatan','Usia Muda','Usia Produktif','Usia Lansia','Laki-laki','Perempuan','Total','Aksi'].map(h => (
-                <th key={h} style={{ padding: '8px 10px', textAlign: 'left', borderBottom: '2px solid #e2e8f0', whiteSpace: 'nowrap' }}>{h}</th>
+                <th key={h} className="px-3.5 py-3 text-left text-xs font-bold uppercase tracking-wider whitespace-nowrap">
+                  {h}
+                </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-slate-100">
             {loading ? (
-              <tr><td colSpan={8} style={{ padding: 24, textAlign: 'center', color: '#6b7280' }}>Memuat...</td></tr>
+              <tr><td colSpan={8} className="p-8 text-center text-slate-500">Memuat...</td></tr>
             ) : data.length === 0 ? (
-              <tr><td colSpan={8} style={{ padding: 24, textAlign: 'center', color: '#6b7280' }}>Belum ada data</td></tr>
-            ) : data.map(row => (
-              <tr key={row.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                <td style={{ padding: '7px 10px', fontWeight: 600 }}>{kecNama(row.kecamatan_id)}</td>
-                <td style={{ padding: '7px 10px' }}>{fmt(row.usia_muda)}</td>
-                <td style={{ padding: '7px 10px' }}>{fmt(row.usia_produktif)}</td>
-                <td style={{ padding: '7px 10px' }}>{fmt(row.usia_lansia)}</td>
-                <td style={{ padding: '7px 10px' }}>{fmt(row.laki_laki)}</td>
-                <td style={{ padding: '7px 10px' }}>{fmt(row.perempuan)}</td>
-                <td style={{ padding: '7px 10px', fontWeight: 600 }}>{fmt(row.total)}</td>
-                <td style={{ padding: '7px 10px', display: 'flex', gap: 6 }}>
-                  <button style={btnSecondary} onClick={() => { setForm({ ...row }); setModal({ edit: row }); }}>Edit</button>
-                  <button style={btnDanger} onClick={() => hapus(row.id)}>Hapus</button>
+              <tr><td colSpan={8} className="p-8 text-center text-slate-500">Belum ada data</td></tr>
+            ) : data.map((row, idx) => (
+              <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'} hover:bg-[#046161]/5 transition-colors`}>
+                <td className="px-3.5 py-2.5 font-bold text-slate-900">{kecNama(row.kecamatan_id)}</td>
+                <td className="px-3.5 py-2.5 text-slate-700">{fmt(row.usia_muda)}</td>
+                <td className="px-3.5 py-2.5 text-slate-700">{fmt(row.usia_produktif)}</td>
+                <td className="px-3.5 py-2.5 text-slate-700">{fmt(row.usia_lansia)}</td>
+                <td className="px-3.5 py-2.5 text-slate-700">{fmt(row.laki_laki)}</td>
+                <td className="px-3.5 py-2.5 text-slate-700">{fmt(row.perempuan)}</td>
+                <td className="px-3.5 py-2.5 font-bold text-slate-900">{fmt(row.total)}</td>
+                <td className="px-3.5 py-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <button className={btnSecondaryClass} onClick={() => { setForm({ ...row }); setModal({ edit: row }); }}>
+                      <Pencil className="w-3 h-3" /> Edit
+                    </button>
+                    <button className={btnDangerClass} onClick={() => hapus(row.id)}>
+                      <Trash2 className="w-3 h-3" /> Hapus
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -654,25 +755,30 @@ function TabUsia({ kecamatanList }) {
       {modal && (
         <Modal title={modal === 'tambah' ? 'Tambah Data Demografis Usia' : 'Edit Data Demografis Usia'} onClose={() => setModal(null)}>
           <FormField label="Kecamatan">
-            <select style={inputStyle} value={form.kecamatan_id} onChange={e => setForm(p => ({...p, kecamatan_id: e.target.value}))}>
+            <select className={inputClass} value={form.kecamatan_id} onChange={e => setForm(p => ({ ...p, kecamatan_id: e.target.value }))}>
               <option value="">Pilih kecamatan</option>
               {kecamatanList.map(k => <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>)}
             </select>
           </FormField>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div className="grid grid-cols-2 gap-3">
             {usiaFields.map(f => (
               <FormField key={f.key} label={f.label}>
-                <input style={inputStyle} type="number" min={0} value={form[f.key] || 0}
-                  onChange={e => setForm(p => ({...p, [f.key]: Number(e.target.value)}))} />
+                <input
+                  className={inputClass}
+                  type="number"
+                  min={0}
+                  value={form[f.key] || 0}
+                  onChange={e => setForm(p => ({ ...p, [f.key]: Number(e.target.value) }))}
+                />
               </FormField>
             ))}
           </div>
-          <div style={{ background: '#f0f9ff', padding: 10, borderRadius: 6, fontSize: 13, marginTop: 4 }}>
-            Total usia: <strong>{totalUsia.toLocaleString('id-ID')}</strong>
+          <div className="bg-[#046161]/8 border border-[#046161]/15 px-4 py-2.5 rounded-xl text-xs text-slate-700 mt-1">
+            Total usia: <strong className="text-[#046161]">{totalUsia.toLocaleString('id-ID')}</strong>
           </div>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20 }}>
-            <button style={btnSecondary} onClick={() => setModal(null)}>Batal</button>
-            <button style={btnPrimary} onClick={simpan}>Simpan</button>
+          <div className="flex justify-end gap-2.5 mt-6">
+            <button className={btnSecondaryClass} onClick={() => setModal(null)}>Batal</button>
+            <button className={btnPrimaryClass} onClick={simpan}>Simpan</button>
           </div>
         </Modal>
       )}
@@ -681,9 +787,7 @@ function TabUsia({ kecamatanList }) {
 }
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// TAB 5 — KOMPOSISI PEKERJAAN (tingkat kabupaten, tidak per kecamatan)
-// ═══════════════════════════════════════════════════════════════════════════════
+// Data pekerjaan bersifat tingkat kabupaten (bukan per kecamatan).
 function TabPekerjaan() {
   const [data, setData] = useState([]);
   const [modal, setModal] = useState(null);
@@ -704,7 +808,7 @@ function TabPekerjaan() {
   useEffect(() => { load(); }, []);
 
   const emptyForm = () => ({ kategori: '', jenis_kelamin_l: 0, jenis_kelamin_p: 0 });
-  const totalForm = (Number(form.jenis_kelamin_l)||0) + (Number(form.jenis_kelamin_p)||0);
+  const totalForm = (Number(form.jenis_kelamin_l) || 0) + (Number(form.jenis_kelamin_p) || 0);
 
   const simpan = async () => {
     if (!form.kategori?.trim()) return setAlert({ type: 'error', msg: 'Kategori tidak boleh kosong' });
@@ -732,39 +836,59 @@ function TabPekerjaan() {
 
   return (
     <div>
-      <Alert {...(alert||{})} onClose={() => setAlert(null)} />
-      <div style={{ background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 8, padding: '10px 14px', marginBottom: 14, fontSize: 13, color: '#92400e' }}>
-        ⚠️ Data pekerjaan adalah tingkat <strong>kabupaten</strong> (bukan per kecamatan)
+      <Alert {...(alert || {})} onClose={() => setAlert(null)} />
+      <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 mb-4 text-xs sm:text-sm text-amber-900 flex items-center gap-2.5">
+        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+        <span>
+          Data pekerjaan adalah tingkat <strong>kabupaten</strong> (bukan per kecamatan)
+        </span>
       </div>
-      <div style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
-        <button style={btnPrimary} onClick={() => { setForm(emptyForm()); setModal('tambah'); }}>+ Tambah Kategori</button>
-        <span style={{ color: '#6b7280', fontSize: 13, alignSelf: 'center' }}>{data.length} kategori</span>
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <button className={btnPrimaryClass} onClick={() => { setForm(emptyForm()); setModal('tambah'); }}>
+          <Plus className="w-4 h-4" />
+          Tambah Kategori
+        </button>
+        <span className="text-xs font-bold text-slate-500 ml-auto">{data.length} kategori</span>
       </div>
 
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+      <div className="overflow-x-auto rounded-2xl border border-[#046161]/20">
+        <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
-            <tr style={{ background: '#f8fafc' }}>
+            <tr className="bg-[#046161] text-white">
               {['ID','Kategori Pekerjaan','Laki-laki','Perempuan','Total','Aksi'].map(h => (
-                <th key={h} style={{ padding: '8px 10px', textAlign: 'left', borderBottom: '2px solid #e2e8f0', whiteSpace: 'nowrap' }}>{h}</th>
+                <th key={h} className="px-3.5 py-3 text-left text-xs font-bold uppercase tracking-wider whitespace-nowrap">
+                  {h}
+                </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-slate-100">
             {loading ? (
-              <tr><td colSpan={6} style={{ padding: 24, textAlign: 'center', color: '#6b7280' }}>Memuat...</td></tr>
+              <tr><td colSpan={6} className="p-8 text-center text-slate-500">Memuat...</td></tr>
             ) : data.length === 0 ? (
-              <tr><td colSpan={6} style={{ padding: 24, textAlign: 'center', color: '#6b7280' }}>Belum ada data</td></tr>
-            ) : data.map(row => (
-              <tr key={row.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                <td style={{ padding: '7px 10px', color: '#6b7280' }}>{row.id}</td>
-                <td style={{ padding: '7px 10px', fontWeight: 600 }}>{row.kategori}</td>
-                <td style={{ padding: '7px 10px' }}>{fmt(row.laki_laki)}</td>
-                <td style={{ padding: '7px 10px' }}>{fmt(row.perempuan)}</td>
-                <td style={{ padding: '7px 10px', fontWeight: 600 }}>{fmt(row.total)}</td>
-                <td style={{ padding: '7px 10px', display: 'flex', gap: 6 }}>
-                  <button style={btnSecondary} onClick={() => { setForm({ ...row, jenis_kelamin_l: row.laki_laki, jenis_kelamin_p: row.perempuan }); setModal({ edit: row }); }}>Edit</button>
-                  <button style={btnDanger} onClick={() => hapus(row.id)}>Hapus</button>
+              <tr><td colSpan={6} className="p-8 text-center text-slate-500">Belum ada data</td></tr>
+            ) : data.map((row, idx) => (
+              <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'} hover:bg-[#046161]/5 transition-colors`}>
+                <td className="px-3.5 py-2.5 text-slate-500">{row.id}</td>
+                <td className="px-3.5 py-2.5 font-bold text-slate-900">{row.kategori}</td>
+                <td className="px-3.5 py-2.5 text-slate-700">{fmt(row.laki_laki)}</td>
+                <td className="px-3.5 py-2.5 text-slate-700">{fmt(row.perempuan)}</td>
+                <td className="px-3.5 py-2.5 font-bold text-slate-900">{fmt(row.total)}</td>
+                <td className="px-3.5 py-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      className={btnSecondaryClass}
+                      onClick={() => {
+                        setForm({ ...row, jenis_kelamin_l: row.laki_laki, jenis_kelamin_p: row.perempuan });
+                        setModal({ edit: row });
+                      }}
+                    >
+                      <Pencil className="w-3 h-3" /> Edit
+                    </button>
+                    <button className={btnDangerClass} onClick={() => hapus(row.id)}>
+                      <Trash2 className="w-3 h-3" /> Hapus
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -775,24 +899,39 @@ function TabPekerjaan() {
       {modal && (
         <Modal title={modal === 'tambah' ? 'Tambah Kategori Pekerjaan' : 'Edit Kategori Pekerjaan'} onClose={() => setModal(null)}>
           <FormField label="Kategori Pekerjaan">
-            <input style={inputStyle} value={form.kategori || ''} onChange={e => setForm(p => ({...p, kategori: e.target.value}))} placeholder="mis. Petani, PNS, Wiraswasta" />
+            <input
+              className={inputClass}
+              value={form.kategori || ''}
+              onChange={e => setForm(p => ({ ...p, kategori: e.target.value }))}
+              placeholder="mis. Petani, PNS, Wiraswasta"
+            />
           </FormField>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div className="grid grid-cols-2 gap-3">
             <FormField label="Laki-laki">
-              <input style={inputStyle} type="number" min={0} value={form.jenis_kelamin_l || 0}
-                onChange={e => setForm(p => ({...p, jenis_kelamin_l: Number(e.target.value)}))} />
+              <input
+                className={inputClass}
+                type="number"
+                min={0}
+                value={form.jenis_kelamin_l || 0}
+                onChange={e => setForm(p => ({ ...p, jenis_kelamin_l: Number(e.target.value) }))}
+              />
             </FormField>
             <FormField label="Perempuan">
-              <input style={inputStyle} type="number" min={0} value={form.jenis_kelamin_p || 0}
-                onChange={e => setForm(p => ({...p, jenis_kelamin_p: Number(e.target.value)}))} />
+              <input
+                className={inputClass}
+                type="number"
+                min={0}
+                value={form.jenis_kelamin_p || 0}
+                onChange={e => setForm(p => ({ ...p, jenis_kelamin_p: Number(e.target.value) }))}
+              />
             </FormField>
           </div>
-          <div style={{ background: '#f0f9ff', padding: 10, borderRadius: 6, fontSize: 13, marginTop: 4 }}>
-            Total otomatis: <strong>{totalForm.toLocaleString('id-ID')}</strong>
+          <div className="bg-[#046161]/8 border border-[#046161]/15 px-4 py-2.5 rounded-xl text-xs text-slate-700 mt-1">
+            Total otomatis: <strong className="text-[#046161]">{totalForm.toLocaleString('id-ID')}</strong>
           </div>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20 }}>
-            <button style={btnSecondary} onClick={() => setModal(null)}>Batal</button>
-            <button style={btnPrimary} onClick={simpan}>Simpan</button>
+          <div className="flex justify-end gap-2.5 mt-6">
+            <button className={btnSecondaryClass} onClick={() => setModal(null)}>Batal</button>
+            <button className={btnPrimaryClass} onClick={simpan}>Simpan</button>
           </div>
         </Modal>
       )}
@@ -801,9 +940,6 @@ function TabPekerjaan() {
 }
 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// MAIN ADMIN
-// ═══════════════════════════════════════════════════════════════════════════════
 export default function Admin() {
   const [isAdmin, setIsAdmin] = useState(null);
   const [tab, setTab] = useState('penduduk');
@@ -829,52 +965,81 @@ export default function Admin() {
   };
 
   if (isAdmin === null) return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280' }}>
+    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center gap-2.5 text-sm font-semibold text-[#046161]">
+      <Loader2 className="w-5 h-5 animate-spin" />
       Memeriksa sesi...
     </div>
   );
   if (!isAdmin) return <Login onLogin={() => setIsAdmin(true)} />;
 
   const tabs = [
-    { key: 'penduduk',  label: '👥 Data Penduduk' },
-    { key: 'dinamika',  label: '📈 Dinamika' },
-    { key: 'agama',     label: '🕌 Agama' },
-    { key: 'usia',      label: '👶 Demografis Usia' },
-    { key: 'pekerjaan', label: '💼 Pekerjaan' },
+    { key: 'penduduk',  label: 'Data Penduduk',   icon: Users },
+    { key: 'dinamika',  label: 'Dinamika',        icon: TrendingUp },
+    { key: 'agama',     label: 'Agama',           icon: Landmark },
+    { key: 'usia',      label: 'Demografis Usia', icon: Baby },
+    { key: 'pekerjaan', label: 'Pekerjaan',       icon: Briefcase },
   ];
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8fafc' }}>
+    <div className="min-h-screen bg-[#F6F9F9] pb-16">
       {/* Header */}
-      <div style={{ background: '#1e3a5f', color: 'white', padding: '14px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <span style={{ fontWeight: 700, fontSize: 16 }}>⚙️ Admin Panel</span>
-          <span style={{ marginLeft: 12, fontSize: 13, opacity: 0.7 }}>Sistem Prediksi Penduduk Kabupaten Cilacap</span>
-        </div>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <a href="/" style={{ color: '#93c5fd', fontSize: 13, textDecoration: 'none' }}>← Ke Dashboard</a>
-          <button onClick={logout} style={{ background: '#dc2626', color: 'white', border: 'none', padding: '6px 14px', borderRadius: 6, cursor: 'pointer', fontSize: 13 }}>
-            Logout
-          </button>
+      <div className="bg-batik-teal text-white shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-wrap justify-between items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-[#E5D7AE]">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="font-extrabold text-base sm:text-lg leading-tight">Admin Panel</div>
+              <div className="text-xs text-teal-100/80">
+                Sistem Prediksi Penduduk Kabupaten Cilacap
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <a
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E5D7AE] hover:text-white transition"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Ke Dashboard
+            </a>
+            <button
+              onClick={logout}
+              className="inline-flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-xl cursor-pointer text-xs font-bold shadow-xs transition"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Logout
+            </button>
+          </div>
         </div>
       </div>
 
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 16px' }}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
         {/* Tab nav */}
-        <div style={{ display: 'flex', gap: 4, marginBottom: 20, borderBottom: '2px solid #e2e8f0', flexWrap: 'wrap' }}>
-          {tabs.map(t => (
-            <button key={t.key} onClick={() => setTab(t.key)} style={{
-              padding: '10px 16px', border: 'none', background: 'none', cursor: 'pointer',
-              fontSize: 13, fontWeight: tab === t.key ? 700 : 400,
-              color: tab === t.key ? '#1e40af' : '#6b7280',
-              borderBottom: tab === t.key ? '3px solid #1e40af' : '3px solid transparent',
-              marginBottom: -2,
-            }}>{t.label}</button>
-          ))}
+        <div className="flex gap-2 flex-wrap bg-white p-2 rounded-2xl border border-[#046161]/20 shadow-xs">
+          {tabs.map(t => {
+            const Icon = t.icon;
+            const active = tab === t.key;
+            return (
+              <button
+                key={t.key}
+                onClick={() => setTab(t.key)}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition ${
+                  active
+                    ? 'bg-[#046161] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-[#046161] hover:bg-[#046161]/8'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {t.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Tab content */}
-        <div style={{ background: 'white', borderRadius: 12, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
+        <div className="bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 shadow-xs">
           {tab === 'penduduk'  && <TabDataPenduduk kecamatanList={kecamatanList} />}
           {tab === 'dinamika'  && <TabDinamika kecamatanList={kecamatanList} />}
           {tab === 'agama'     && <TabAgama kecamatanList={kecamatanList} />}

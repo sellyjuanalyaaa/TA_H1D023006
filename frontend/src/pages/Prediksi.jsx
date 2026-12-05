@@ -4,6 +4,15 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
+import {
+  RefreshCw,
+  Activity,
+  BarChart3,
+  Percent,
+  AlertCircle,
+  Loader2,
+  Calendar,
+} from 'lucide-react';
 
 function Prediksi() {
   const [kecamatan, setKecamatan] = useState([]);
@@ -80,104 +89,169 @@ function Prediksi() {
   };
 
   return (
-    <div style={{ padding: '24px', fontFamily: 'sans-serif', maxWidth: '1100px', margin: '0 auto' }}>
-      <h1 style={{ marginBottom: '4px' }}>Prediksi Pertumbuhan Penduduk</h1>
-      <p style={{ color: '#666', marginBottom: '24px' }}>Kabupaten Cilacap — Model ARIMA & Double Exponential Smoothing</p>
+    <div className="min-h-screen bg-[#F6F9F9] pb-16">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6">
 
-      {/* Filter */}
-      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '24px', alignItems: 'center' }}>
-        <select
-          value={selectedKec}
-          onChange={e => setSelectedKec(e.target.value)}
-          style={{ padding: '8px 14px', fontSize: '14px', borderRadius: '6px', border: '1px solid #ccc', minWidth: '200px' }}
-        >
-          <option value="">-- Pilih Kecamatan --</option>
-          {kecamatan.map(k => (
-            <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>
-          ))}
-        </select>
+        <div className="bg-batik-teal rounded-2xl p-6 sm:p-8 text-white shadow-md ring-1 ring-[#C8B682]/40">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Prediksi Pertumbuhan Penduduk
+          </h1>
+          <p className="text-sm text-teal-100 mt-1.5">
+            Kabupaten Cilacap, Model ARIMA &amp; Double Exponential Smoothing
+          </p>
+        </div>
 
-        <select
-          value={metode}
-          onChange={e => setMetode(e.target.value)}
-          style={{ padding: '8px 14px', fontSize: '14px', borderRadius: '6px', border: '1px solid #ccc' }}
-        >
-          <option value="arima">ARIMA</option>
-          <option value="des">Double Exponential Smoothing</option>
-        </select>
+        <div className="bg-white rounded-2xl border border-[#046161]/25 p-5 shadow-xs flex flex-wrap gap-3 items-center justify-between">
+          <div className="flex flex-wrap gap-3 items-center flex-1">
+            <select
+              aria-label="Pilih kecamatan"
+              value={selectedKec}
+              onChange={e => setSelectedKec(e.target.value)}
+              className="px-4 py-2.5 text-sm font-medium bg-[#F6F9F9] border border-[#046161]/30 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#046161]/30 focus:border-[#046161] min-w-[210px]"
+            >
+              <option value="">-- Pilih Kecamatan --</option>
+              {kecamatan.map(k => (
+                <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>
+              ))}
+            </select>
 
-        <button
-          onClick={() => jalankanPrediksi(selectedKec, metode)}
-          disabled={loading || !selectedKec}
-          style={{
-            padding: '8px 20px', background: '#2563eb', color: 'white',
-            border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px'
-          }}
-        >
-          {loading ? 'Menghitung...' : 'Hitung Ulang'}
-        </button>
-      </div>
-
-      {loading && <p style={{ color: '#888' }}>⏳ Menghitung prediksi...</p>}
-      {error  && <p style={{ color: '#dc2626' }}>{error}</p>}
-
-      {hasil && (
-        <div>
-          <h2 style={{ marginBottom: '16px' }}>
-            Hasil Prediksi — <span style={{ color: '#2563eb' }}>{hasil.metode?.toUpperCase()}</span>
-          </h2>
-
-          {/* Evaluasi */}
-          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '24px' }}>
-            {[
-              { label: 'MAE',  value: hasil.evaluasi?.MAE?.toLocaleString('id-ID', { maximumFractionDigits: 2 }), color: '#dbeafe' },
-              { label: 'RMSE', value: hasil.evaluasi?.RMSE?.toLocaleString('id-ID', { maximumFractionDigits: 2 }), color: '#dcfce7' },
-              { label: 'MAPE', value: `${hasil.evaluasi?.MAPE}%`, color: '#fef9c3' },
-            ].map(e => (
-              <div key={e.label} style={{ padding: '14px 20px', background: e.color, borderRadius: '8px', minWidth: '120px' }}>
-                <div style={{ fontSize: '12px', color: '#555', marginBottom: '4px' }}>{e.label}</div>
-                <div style={{ fontSize: '20px', fontWeight: 'bold' }}>{e.value}</div>
-              </div>
-            ))}
+            <select
+              aria-label="Pilih metode prediksi"
+              value={metode}
+              onChange={e => setMetode(e.target.value)}
+              className="px-4 py-2.5 text-sm font-medium bg-[#F6F9F9] border border-[#046161]/30 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#046161]/30 focus:border-[#046161]"
+            >
+              <option value="arima">ARIMA</option>
+              <option value="des">Double Exponential Smoothing</option>
+            </select>
           </div>
 
-          {/* Grafik */}
-          <h3 style={{ marginBottom: '8px' }}>Grafik Aktual vs Prediksi</h3>
-          <ResponsiveContainer width="100%" height={320} style={{ marginBottom: '28px' }}>
-            <LineChart data={buildChartData()} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="periode" tick={{ fontSize: 11 }} />
-              <YAxis tickFormatter={v => v ? v.toLocaleString('id-ID') : ''} />
-              <Tooltip formatter={v => v ? v.toLocaleString('id-ID') : '-'} />
-              <Legend />
-              <Line type="monotone" dataKey="aktual"           stroke="#64748b" name="Aktual"            dot strokeWidth={2} connectNulls={false} />
-              <Line type="monotone" dataKey="prediksi_testing" stroke="#2563eb" name="Prediksi Testing"  dot strokeWidth={2} connectNulls={false} />
-              <Line type="monotone" dataKey="forecast"         stroke="#16a34a" name="Forecast"          dot strokeWidth={2} strokeDasharray="5 5" connectNulls={false} />
-            </LineChart>
-          </ResponsiveContainer>
-
-          {/* Tabel forecast */}
-          <h3 style={{ marginBottom: '8px' }}>Hasil Prediksi ke Depan</h3>
-          <table style={{ borderCollapse: 'collapse', fontSize: '14px', marginBottom: '24px' }}>
-            <thead>
-              <tr style={{ background: '#1e40af', color: 'white' }}>
-                <th style={{ padding: '10px 20px' }}>Periode</th>
-                <th style={{ padding: '10px 20px' }}>Jumlah Penduduk (Prediksi)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {hasil.periode_forecast.map((p, i) => (
-                <tr key={p} style={{ background: i % 2 === 0 ? '#f8fafc' : 'white', textAlign: 'center' }}>
-                  <td style={{ padding: '8px 20px', borderBottom: '1px solid #e2e8f0' }}>{p}</td>
-                  <td style={{ padding: '8px 20px', borderBottom: '1px solid #e2e8f0', fontWeight: 600 }}>
-                    {Math.round(hasil.hasil_prediksi[i]).toLocaleString('id-ID')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <button
+            type="button"
+            onClick={() => jalankanPrediksi(selectedKec, metode)}
+            disabled={loading || !selectedKec}
+            className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#046161] hover:bg-[#034A4A] disabled:opacity-50 text-white text-sm font-bold shadow-xs transition-colors"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            {loading ? 'Menghitung...' : 'Hitung Ulang'}
+          </button>
         </div>
-      )}
+
+        {loading && (
+          <div className="bg-white rounded-2xl border border-[#046161]/20 p-10 flex items-center justify-center gap-3 text-sm font-semibold text-[#046161]">
+            <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+            Menghitung prediksi...
+          </div>
+        )}
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-800 rounded-2xl px-5 py-4 flex items-center gap-3 text-sm font-medium">
+            <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+            {error}
+          </div>
+        )}
+
+        {hasil && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+                Hasil Prediksi:{' '}
+                <span className="text-[#046161]">{hasil.metode?.toUpperCase()}</span>
+              </h2>
+              <span className="text-xs font-bold px-3 py-1 rounded-lg bg-[#046161]/10 text-[#046161]">
+                6 Periode ke Depan
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
+              {[
+                {
+                  label: 'MAE (Mean Absolute Error)',
+                  value: hasil.evaluasi?.MAE?.toLocaleString('id-ID', { maximumFractionDigits: 2 }),
+                  icon: Activity,
+                  badge: 'bg-[#046161]/10 text-[#046161]',
+                },
+                {
+                  label: 'RMSE (Root Mean Squared Error)',
+                  value: hasil.evaluasi?.RMSE?.toLocaleString('id-ID', { maximumFractionDigits: 2 }),
+                  icon: BarChart3,
+                  badge: 'bg-[#C8B682]/25 text-[#5c4e24]',
+                },
+                {
+                  label: 'MAPE (Mean Absolute % Error)',
+                  value: `${hasil.evaluasi?.MAPE}%`,
+                  icon: Percent,
+                  badge: 'bg-[#046161]/10 text-[#046161]',
+                },
+              ].map(e => {
+                const Icon = e.icon;
+                return (
+                  <div
+                    key={e.label}
+                    className="bg-white rounded-xl border border-[#046161]/30 px-5 py-4 flex items-center justify-between gap-4 shadow-xs"
+                  >
+                    <div>
+                      <div className="text-xs font-medium text-slate-600 mb-1">{e.label}</div>
+                      <div className="text-2xl font-extrabold text-slate-900">{e.value}</div>
+                    </div>
+                    <div className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${e.badge}`}>
+                      <Icon className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 shadow-xs">
+              <h3 className="text-base font-extrabold text-slate-900 mb-4">
+                Grafik Aktual vs Prediksi
+              </h3>
+              <ResponsiveContainer width="100%" height={340}>
+                <LineChart data={buildChartData()} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="periode" tick={{ fontSize: 11 }} />
+                  <YAxis tickFormatter={v => v ? v.toLocaleString('id-ID') : ''} tick={{ fontSize: 11 }} />
+                  <Tooltip formatter={v => v ? v.toLocaleString('id-ID') : '-'} />
+                  <Legend />
+                  <Line type="monotone" dataKey="aktual"           stroke="#64748b" name="Aktual"           dot strokeWidth={2.5} connectNulls={false} />
+                  <Line type="monotone" dataKey="prediksi_testing" stroke="#046161" name="Prediksi Testing" dot strokeWidth={2.5} connectNulls={false} />
+                  <Line type="monotone" dataKey="forecast"         stroke="#10b981" name="Forecast"         dot strokeWidth={2.5} strokeDasharray="5 5" connectNulls={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 shadow-xs">
+              <div className="flex items-center gap-2 mb-4">
+                <Calendar className="w-4 h-4 text-[#046161]" aria-hidden="true" />
+                <h3 className="text-base font-extrabold text-slate-900">
+                  Hasil Prediksi ke Depan
+                </h3>
+              </div>
+
+              <div className="overflow-x-auto rounded-xl border border-[#046161]/20 max-w-xl">
+                <table className="w-full text-sm border-collapse tabular-nums">
+                  <thead>
+                    <tr className="bg-[#046161] text-white">
+                      <th className="px-5 py-3 text-left font-bold">Periode</th>
+                      <th className="px-5 py-3 text-right font-bold">Jumlah Penduduk (Prediksi)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {hasil.periode_forecast.map((p, i) => (
+                      <tr key={p} className={`${i % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'} hover:bg-[#046161]/5 transition-colors`}>
+                        <td className="px-5 py-3 font-medium text-slate-700">{p}</td>
+                        <td className="px-5 py-3 text-right font-extrabold text-slate-900">
+                          {Math.round(hasil.hasil_prediksi[i]).toLocaleString('id-ID')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
