@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapContainer, TileLayer, GeoJSON, Marker } from 'react-leaflet';
 import L from 'leaflet';
-import { getKecamatan, getDataPenduduk, getPrediksi } from '../api';
+import { getKecamatan, getDataPenduduk, getPrediksi, downloadLaporanPdf } from '../api';
 import 'leaflet/dist/leaflet.css';
 import {
   Users,
@@ -13,6 +13,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   AlertCircle,
+  FileDown,
 } from 'lucide-react';
 
 function getCentroid(feature) {
@@ -49,6 +50,18 @@ function Peta() {
   const [selectedKec, setSelectedKec] = useState(null);
   const [loadingPred, setLoadingPred] = useState(false);
   const [errorPred, setErrorPred] = useState(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+  const handleUnduhPdf = async () => {
+    setDownloadingPdf(true);
+    try {
+      await downloadLaporanPdf(selectedKec ? selectedKec.id : null, 6);
+    } catch (e) {
+      alert(e.message || 'Gagal mengunduh laporan PDF.');
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
   const prediksiCacheRef = useRef({});
   const selectedIdRef = useRef(null);
 
@@ -225,30 +238,52 @@ function Peta() {
             </p>
           </div>
 
-          <div className="inline-flex p-1 rounded-xl bg-[#034A4A] border border-white/20 self-start md:self-auto">
+          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+            <div className="inline-flex p-1 rounded-xl bg-[#034A4A] border border-white/20">
+              <button
+                type="button"
+                onClick={() => setMode('jumlah')}
+                className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
+                  mode === 'jumlah'
+                    ? 'bg-white text-[#046161] shadow-xs'
+                    : 'text-white/90 hover:text-white'
+                }`}
+              >
+                <Users className="w-4 h-4" aria-hidden="true" />
+                Jumlah Penduduk
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('laju')}
+                className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
+                  mode === 'laju'
+                    ? 'bg-white text-[#046161] shadow-xs'
+                    : 'text-white/90 hover:text-white'
+                }`}
+              >
+                <TrendingUp className="w-4 h-4" aria-hidden="true" />
+                Laju Pertumbuhan
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={() => setMode('jumlah')}
-              className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
-                mode === 'jumlah'
-                  ? 'bg-white text-[#046161] shadow-xs'
-                  : 'text-white/90 hover:text-white'
-              }`}
+              onClick={handleUnduhPdf}
+              disabled={downloadingPdf}
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#C8B682] hover:bg-[#d6c596] disabled:opacity-60 text-[#0F172A] text-xs sm:text-sm font-extrabold shadow-xs transition-colors"
             >
-              <Users className="w-4 h-4" aria-hidden="true" />
-              Jumlah Penduduk
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('laju')}
-              className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
-                mode === 'laju'
-                  ? 'bg-white text-[#046161] shadow-xs'
-                  : 'text-white/90 hover:text-white'
-              }`}
-            >
-              <TrendingUp className="w-4 h-4" aria-hidden="true" />
-              Laju Pertumbuhan
+              {downloadingPdf ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <FileDown className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>
+                {downloadingPdf
+                  ? 'Membuat PDF...'
+                  : selectedKec
+                    ? `Unduh PDF ${selectedKec.nama_kecamatan}`
+                    : 'Unduh PDF Kabupaten'}
+              </span>
             </button>
           </div>
         </div>

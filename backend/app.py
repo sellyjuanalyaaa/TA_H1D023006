@@ -43,5 +43,8 @@ app.register_blueprint(dinamika_bp)
 from routes.data_pendukung import data_pendukung_bp
 app.register_blueprint(data_pendukung_bp)
 
+from routes.laporan import laporan_bp
+app.register_blueprint(laporan_bp)
+
 if __name__ == '__main__':
     app.run(debug=True)

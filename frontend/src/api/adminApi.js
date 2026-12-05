@@ -61,3 +61,24 @@ export const urlUnduhPrediksiCSV = (n_forecast = 6) =>
 
 export const urlUnduhDataCSV = (kecamatan_id) =>
   `${BASE_URL}/admin/unduh/data-penduduk-csv${kecamatan_id ? `?kecamatan_id=${kecamatan_id}` : ''}`;
+
+export const urlTemplateDataCSV = () =>
+  `${BASE_URL}/admin/template/data-penduduk-csv`;
+
+export const importDataPendudukCSV = async (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await fetch(`${BASE_URL}/admin/import/data-penduduk-csv`, {
+    method: 'POST',
+    credentials: 'include',
+    body: formData,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401) {
+      throw new Error('Sesi admin habis atau belum login. Silakan login kembali.');
+    }
+    throw new Error(data.error || data.message || `Gagal mengimport CSV (${res.status})`);
+  }
+  return data;
+};

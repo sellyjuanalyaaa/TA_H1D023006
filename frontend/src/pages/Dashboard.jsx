@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { getKecamatan } from '../api';
+import { getKecamatan, downloadLaporanPdf } from '../api';
 import axios from 'axios';
 import ProfilKecamatanPanel from '../components/ProfilKecamatanPanel';
 import {
@@ -22,6 +22,8 @@ import {
   ChevronRight,
   AlertCircle,
   RefreshCw,
+  FileDown,
+  Loader2,
 } from 'lucide-react';
 
 const API = 'http://localhost:5000';
@@ -59,6 +61,20 @@ export default function Dashboard() {
   const [agama, setAgama]                 = useState(null);
   const [pekerjaan, setPekerjaan]         = useState([]);
   const [geoData, setGeoData]             = useState(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [pdfError, setPdfError]           = useState(null);
+
+  const handleUnduhPdfKabupaten = async () => {
+    setDownloadingPdf(true);
+    setPdfError(null);
+    try {
+      await downloadLaporanPdf(null, 6);
+    } catch (e) {
+      setPdfError(e.message || 'Gagal mengunduh laporan PDF.');
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   useEffect(() => {
     getKecamatan().then(res => setKecamatan(res.data)).catch(() => {});
@@ -150,6 +166,24 @@ export default function Dashboard() {
                 <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Kabupaten Terluas di Jawa Tengah</span>
               </div>
+              <button
+                type="button"
+                onClick={handleUnduhPdfKabupaten}
+                disabled={downloadingPdf}
+                className="mt-4 w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-[#F6F9F9] disabled:opacity-60 text-[#046161] text-xs font-extrabold shadow-xs transition-colors"
+              >
+                {downloadingPdf ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <FileDown className="w-4 h-4" aria-hidden="true" />
+                )}
+                <span>{downloadingPdf ? 'Membuat Laporan PDF...' : 'Unduh Laporan PDF'}</span>
+              </button>
+              {pdfError && (
+                <div className="mt-2 rounded-lg bg-red-950/60 border border-red-300/40 px-3 py-2 text-[11px] text-red-100">
+                  {pdfError}
+                </div>
+              )}
             </div>
           </div>
 

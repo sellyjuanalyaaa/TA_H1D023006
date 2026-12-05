@@ -474,7 +474,7 @@ def unduh_data_csv():
                          dp.jumlah_penduduk, dp.jenis_data])
 
     output.seek(0)
-    response = make_response(output.getvalue())
+    response = make_response(output.getvalue().encode('utf-8-sig'))
     response.headers['Content-Disposition'] = 'attachment; filename=data_penduduk_cilacap.csv'
     response.headers['Content-Type'] = 'text/csv; charset=utf-8'
     return response
@@ -486,12 +486,13 @@ def unduh_prediksi_csv():
     Kecamatan, DataPenduduk = get_models()
     from services.prediksi import prediksi_arima, prediksi_des
 
-    n_forecast = 4
+    n_forecast = request.args.get('n_forecast', 6, type=int)
+    n_forecast = max(1, min(6, n_forecast))
     semua_kecamatan = Kecamatan.query.order_by(Kecamatan.nama_kecamatan).all()
 
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(['Kecamatan', 'Metode', 'Periode', 'Jumlah Prediksi'])
+    writer.writerow(['Kecamatan', 'Metode', 'Periode', 'Jumlah Prediksi', 'MAPE', 'Terbaik'])
 
     for kec in semua_kecamatan:
         training_records = DataPenduduk.query.filter_by(kecamatan_id=kec.id, jenis_data='training')\
@@ -522,12 +523,138 @@ def unduh_prediksi_csv():
                 last_tahun += 1
             periode_forecast.append(f"Sem{last_sem}-{last_tahun}")
 
+        terbaik = (
+            'ARIMA' if hasil_arima['evaluasi']['MAPE'] <= hasil_des['evaluasi']['MAPE'] else 'DES'
+        )
+
         for metode_nama, hasil in [('ARIMA', hasil_arima), ('DES', hasil_des)]:
+            mape = hasil['evaluasi']['MAPE']
             for periode, nilai in zip(periode_forecast, hasil['hasil_prediksi']):
-                writer.writerow([kec.nama_kecamatan, metode_nama, periode, round(nilai)])
+                writer.writerow([kec.nama_kecamatan, metode_nama, periode, round(nilai), mape, terbaik])
 
     output.seek(0)
-    response = make_response(output.getvalue())
+    response = make_response(output.getvalue().encode('utf-8-sig'))
     response.headers['Content-Disposition'] = 'attachment; filename=prediksi_penduduk_cilacap.csv'
     response.headers['Content-Type'] = 'text/csv; charset=utf-8'
     return response
+
+
+@admin_bp.route('/template/data-penduduk-csv', methods=['GET'])
+@admin_required
+def template_data_csv():
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['Kecamatan', 'Semester', 'Tahun', 'Jumlah Penduduk', 'Jenis Data'])
+    writer.writerow(['Kedungreja', 2, 2026, 95200, 'testing'])
+    writer.writerow(['Kesugihan', 2, 2026, 144500, 'testing'])
+
+    output.seek(0)
+    response = make_response(output.getvalue().encode('utf-8-sig'))
+    response.headers['Content-Disposition'] = 'attachment; filename=template_import_data_penduduk.csv'
+    response.headers['Content-Type'] = 'text/csv; charset=utf-8'
+    return response
+
+
+@admin_bp.route('/import/data-penduduk-csv', methods=['POST'])
+@admin_required
+def import_data_csv():
+    Kecamatan, DataPenduduk = get_models()
+
+    if 'file' not in request.files:
+        return jsonify({'error': 'File CSV wajib diunggah.'}), 400
+
+    file = request.files['file']
+    if not file.filename or not file.filename.lower().endswith('.csv'):
+        return jsonify({'error': 'Format file harus .csv'}), 400
+
+    raw = file.read()
+    try:
+        text = raw.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        text = raw.decode('latin-1')
+
+    # Deteksi pemisah koma atau titik koma (umum dari Excel Indonesia)
+    first_line = text.splitlines()[0] if text.splitlines() else ''
+    delimiter = ';' if first_line.count(';') > first_line.count(',') else ','
+
+    reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
+    if not reader.fieldnames:
+        return jsonify({'error': 'File CSV kosong atau tidak memiliki header.'}), 400
+
+    # Peta nama kecamatan (normalisasi huruf kecil tanpa spasi ganda)
+    kec_list = Kecamatan.query.all()
+    kec_by_name = {k.nama_kecamatan.strip().lower(): k.id for k in kec_list}
+    kec_by_id = {str(k.id): k.id for k in kec_list}
+
+    ditambahkan = 0
+    diperbarui = 0
+    gagal = []
+
+    for idx, row in enumerate(reader, start=2):
+        # Normalisasi nama kolom (case-insensitive)
+        norm = {(k or '').strip().lower(): (v or '').strip() for k, v in row.items()}
+        if not any(norm.values()):
+            continue
+
+        kec_val = norm.get('kecamatan') or norm.get('kecamatan_id') or ''
+        kec_id = kec_by_name.get(kec_val.lower()) or kec_by_id.get(kec_val)
+        if not kec_id:
+            gagal.append(f'Baris {idx}: Kecamatan "{kec_val}" tidak ditemukan')
+            continue
+
+        try:
+            semester = int(norm.get('semester', ''))
+            if semester not in (1, 2):
+                raise ValueError
+        except ValueError:
+            gagal.append(f'Baris {idx}: Semester harus 1 atau 2')
+            continue
+
+        try:
+            tahun = int(norm.get('tahun', ''))
+            if tahun < 2000 or tahun > 2100:
+                raise ValueError
+        except ValueError:
+            gagal.append(f'Baris {idx}: Tahun tidak valid')
+            continue
+
+        try:
+            jp_raw = (norm.get('jumlah penduduk') or norm.get('jumlah_penduduk') or '').replace('.', '').replace(',', '')
+            jumlah_penduduk = int(jp_raw)
+            if jumlah_penduduk <= 0:
+                raise ValueError
+        except ValueError:
+            gagal.append(f'Baris {idx}: Jumlah Penduduk harus angka > 0')
+            continue
+
+        jenis_data = (norm.get('jenis data') or norm.get('jenis_data') or 'testing').lower()
+        if jenis_data not in ('training', 'testing'):
+            gagal.append(f'Baris {idx}: Jenis Data harus training atau testing')
+            continue
+
+        existing = DataPenduduk.query.filter_by(
+            kecamatan_id=kec_id, semester=semester, tahun=tahun
+        ).first()
+        if existing:
+            existing.jumlah_penduduk = jumlah_penduduk
+            existing.jenis_data = jenis_data
+            diperbarui += 1
+        else:
+            db.session.add(DataPenduduk(
+                kecamatan_id=kec_id,
+                semester=semester,
+                tahun=tahun,
+                jumlah_penduduk=jumlah_penduduk,
+                jenis_data=jenis_data,
+            ))
+            ditambahkan += 1
+
+    db.session.commit()
+
+    return jsonify({
+        'success': True,
+        'message': f'Import selesai: {ditambahkan} ditambahkan, {diperbarui} diperbarui, {len(gagal)} dilewati.',
+        'ditambahkan': ditambahkan,
+        'diperbarui': diperbarui,
+        'gagal': gagal[:20],
+    })

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getKecamatanProfil, getPrediksi } from '../api';
+import { getKecamatanProfil, getPrediksi, downloadLaporanPdf } from '../api';
 import MiniPetaKecamatan from './MiniPetaKecamatan';
 import {
   LineChart,
@@ -22,6 +22,7 @@ import {
   History,
   Loader2,
   Map,
+  FileDown,
 } from 'lucide-react';
 
 export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
@@ -29,7 +30,19 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
   const [prediksi, setPrediksi] = useState(null);
   const [loadingProfil, setLoadingProfil] = useState(false);
   const [loadingPred, setLoadingPred] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [subTab, setSubTab] = useState('prediksi'); // 'prediksi' | 'history'
+
+  const handleUnduhPdfKec = async () => {
+    setDownloadingPdf(true);
+    try {
+      await downloadLaporanPdf(kecamatanId, 6);
+    } catch (e) {
+      alert(e.message || 'Gagal mengunduh laporan PDF kecamatan.');
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   const predCacheRef = useRef({});
   const activeIdRef = useRef(null);
@@ -175,7 +188,7 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2 self-start sm:self-center">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
           {kec.jumlah_desa_kel != null && (
             <span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-bold text-white">
               {kec.jumlah_desa_kel} {kec.tipe_desa_kel || 'Desa'}
@@ -186,6 +199,19 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
               {kec.jumlah_rt} RT · {kec.jumlah_rw} RW
             </span>
           )}
+          <button
+            type="button"
+            onClick={handleUnduhPdfKec}
+            disabled={downloadingPdf}
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#F6F9F9] disabled:opacity-60 text-[#046161] text-xs font-extrabold shadow-xs transition-colors"
+          >
+            {downloadingPdf ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>{downloadingPdf ? 'Membuat PDF...' : 'Unduh PDF'}</span>
+          </button>
         </div>
       </div>
 

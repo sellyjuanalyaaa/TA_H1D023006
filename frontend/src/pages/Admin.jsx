@@ -1,5 +1,11 @@
 import { useState, useEffect } from 'react';
 import {
+  urlUnduhDataCSV,
+  urlUnduhPrediksiCSV,
+  urlTemplateDataCSV,
+  importDataPendudukCSV,
+} from '../api/adminApi';
+import {
   Lock,
   ShieldCheck,
   LogOut,
@@ -15,11 +21,39 @@ import {
   Briefcase,
   AlertTriangle,
   Loader2,
+  Download,
+  Upload,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 const API = 'http://localhost:5000/api';
 
 const fmt = (n) => (n ?? 0).toLocaleString('id-ID');
+
+async function downloadCsv(url, fallbackFilename) {
+  const res = await fetch(url, { credentials: 'include' });
+  if (!res.ok) {
+    if (res.status === 401) {
+      throw new Error('Sesi admin habis atau belum login. Silakan login kembali.');
+    }
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.error || err?.message || `Gagal mengunduh CSV (${res.status})`);
+  }
+  const cd = res.headers.get('Content-Disposition') || '';
+  const match = cd.match(/filename="?([^";]+)"?/i);
+  const filename = match ? match[1] : fallbackFilename;
+
+  const blob = await res.blob();
+  const blobUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(blobUrl);
+  return filename;
+}
 
 const inputClass =
   'w-full px-3.5 py-2.5 text-sm bg-[#F6F9F9] border border-[#046161]/25 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#046161]/30 focus:border-[#046161] transition-colors';
@@ -195,6 +229,12 @@ function TabDataPenduduk({ kecamatanList }) {
   const [form, setForm] = useState({});
   const [alert, setAlert] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [downloadingCsv, setDownloadingCsv] = useState(false);
+  const [importModal, setImportModal] = useState(false);
+  const [importFile, setImportFile] = useState(null);
+  const [importingCsv, setImportingCsv] = useState(false);
+  const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+  const [importResult, setImportResult] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -247,6 +287,53 @@ function TabDataPenduduk({ kecamatanList }) {
 
   const kecNama = (id) => kecamatanList.find(k => k.id === id)?.nama_kecamatan || id;
 
+  const unduhCsv = async () => {
+    setDownloadingCsv(true);
+    setAlert(null);
+    try {
+      const filename = await downloadCsv(
+        urlUnduhDataCSV(filterKec || undefined),
+        'data_penduduk_cilacap.csv'
+      );
+      setAlert({ type: 'success', msg: `Berhasil mengunduh ${filename}` });
+    } catch (e) {
+      setAlert({ type: 'error', msg: e.message || 'Gagal mengunduh CSV' });
+    } finally {
+      setDownloadingCsv(false);
+    }
+  };
+
+  const unduhTemplate = async () => {
+    setDownloadingTemplate(true);
+    try {
+      await downloadCsv(urlTemplateDataCSV(), 'template_import_data_penduduk.csv');
+    } catch (e) {
+      setImportResult({ type: 'error', msg: e.message || 'Gagal mengunduh template' });
+    } finally {
+      setDownloadingTemplate(false);
+    }
+  };
+
+  const jalankanImport = async () => {
+    if (!importFile) {
+      setImportResult({ type: 'error', msg: 'Pilih file CSV terlebih dahulu.' });
+      return;
+    }
+    setImportingCsv(true);
+    setImportResult(null);
+    try {
+      const res = await importDataPendudukCSV(importFile);
+      setImportResult({ type: 'success', msg: res.message, gagal: res.gagal || [] });
+      setAlert({ type: 'success', msg: res.message });
+      setImportFile(null);
+      load();
+    } catch (e) {
+      setImportResult({ type: 'error', msg: e.message || 'Gagal mengimport CSV' });
+    } finally {
+      setImportingCsv(false);
+    }
+  };
+
   return (
     <div>
       <Alert {...(alert || {})} onClose={() => setAlert(null)} />
@@ -264,6 +351,31 @@ function TabDataPenduduk({ kecamatanList }) {
         <button type="button" className={btnPrimaryClass} onClick={openTambah}>
           <Plus className="w-4 h-4" aria-hidden="true" />
           Tambah Data
+        </button>
+        <button
+          type="button"
+          onClick={unduhCsv}
+          disabled={downloadingCsv}
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] bg-white hover:bg-[#046161]/8 disabled:opacity-50 text-[#046161] border border-[#046161]/35 px-4 py-2 rounded-xl font-bold text-sm transition-colors"
+        >
+          {downloadingCsv ? (
+            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="w-4 h-4" aria-hidden="true" />
+          )}
+          {downloadingCsv ? 'Mengunduh...' : 'Unduh CSV'}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setImportFile(null);
+            setImportResult(null);
+            setImportModal(true);
+          }}
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] bg-white hover:bg-[#046161]/8 text-[#046161] border border-[#046161]/35 px-4 py-2 rounded-xl font-bold text-sm transition-colors"
+        >
+          <Upload className="w-4 h-4" aria-hidden="true" />
+          Import CSV
         </button>
         <span className="text-xs font-bold text-slate-600 ml-auto">{data.length} baris</span>
       </div>
@@ -341,6 +453,88 @@ function TabDataPenduduk({ kecamatanList }) {
           <div className="flex justify-end gap-2.5 mt-6">
             <button className={btnSecondaryClass} onClick={() => setModal(null)}>Batal</button>
             <button className={btnPrimaryClass} onClick={simpan}>Simpan</button>
+          </div>
+        </Modal>
+      )}
+
+      {importModal && (
+        <Modal title="Import Data Penduduk (CSV)" onClose={() => setImportModal(false)}>
+          <div className="space-y-4">
+            <div className="rounded-xl bg-[#F6F9F9] border border-[#046161]/20 p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 text-xs font-extrabold text-[#046161]">
+                  <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
+                  <span>1. Unduh Template Import</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={unduhTemplate}
+                  disabled={downloadingTemplate}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#046161] hover:bg-[#034A4A] disabled:opacity-50 text-white text-xs font-bold transition-colors"
+                >
+                  {downloadingTemplate ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  {downloadingTemplate ? 'Mengunduh...' : 'Unduh Template CSV'}
+                </button>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Kolom wajib: <strong>Kecamatan, Semester, Tahun, Jumlah Penduduk, Jenis Data</strong>{' '}
+                (<code>training</code> atau <code>testing</code>). Mendukung pemisah koma (<code>,</code>) maupun titik koma (<code>;</code>) dari Excel. Data dengan kecamatan, semester, dan tahun yang sama akan diperbarui otomatis.
+              </p>
+            </div>
+
+            <FormField label="2. Pilih File CSV">
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                onChange={(e) => {
+                  setImportFile(e.target.files?.[0] || null);
+                  setImportResult(null);
+                }}
+                className="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#046161]/10 file:text-[#046161] hover:file:bg-[#046161]/20 border border-[#046161]/25 rounded-xl p-2 bg-[#F6F9F9]"
+              />
+            </FormField>
+
+            {importResult && (
+              <div
+                className={`rounded-xl border px-4 py-3 text-xs space-y-1.5 ${
+                  importResult.type === 'success'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    : 'bg-red-50 border-red-200 text-red-800'
+                }`}
+              >
+                <div className="font-bold">{importResult.msg}</div>
+                {importResult.gagal && importResult.gagal.length > 0 && (
+                  <ul className="list-disc pl-4 space-y-0.5 text-[11px] max-h-28 overflow-y-auto">
+                    {importResult.gagal.map((g, idx) => (
+                      <li key={idx}>{g}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button type="button" className={btnSecondaryClass} onClick={() => setImportModal(false)}>
+                Tutup
+              </button>
+              <button
+                type="button"
+                className={btnPrimaryClass}
+                onClick={jalankanImport}
+                disabled={importingCsv || !importFile}
+              >
+                {importingCsv ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Upload className="w-4 h-4" aria-hidden="true" />
+                )}
+                {importingCsv ? 'Mengimport...' : 'Upload & Import'}
+              </button>
+            </div>
           </div>
         </Modal>
       )}
@@ -944,6 +1138,8 @@ export default function Admin() {
   const [isAdmin, setIsAdmin] = useState(null);
   const [tab, setTab] = useState('penduduk');
   const [kecamatanList, setKecamatanList] = useState([]);
+  const [downloadingPrediksi, setDownloadingPrediksi] = useState(false);
+  const [prediksiAlert, setPrediksiAlert] = useState(null);
 
   useEffect(() => {
     fetch(`${API}/auth/check`, { credentials: 'include' })
@@ -962,6 +1158,22 @@ export default function Admin() {
   const logout = async () => {
     await fetch(`${API}/auth/logout`, { method: 'POST', credentials: 'include' });
     setIsAdmin(false);
+  };
+
+  const unduhPrediksiCsv = async () => {
+    setDownloadingPrediksi(true);
+    setPrediksiAlert(null);
+    try {
+      const filename = await downloadCsv(
+        urlUnduhPrediksiCSV(6),
+        'prediksi_penduduk_cilacap.csv'
+      );
+      setPrediksiAlert({ type: 'success', msg: `Berhasil mengunduh ${filename}` });
+    } catch (e) {
+      setPrediksiAlert({ type: 'error', msg: e.message || 'Gagal mengunduh Prediksi CSV' });
+    } finally {
+      setDownloadingPrediksi(false);
+    }
   };
 
   if (isAdmin === null) return (
@@ -1017,26 +1229,45 @@ export default function Admin() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
+        <Alert {...(prediksiAlert || {})} onClose={() => setPrediksiAlert(null)} />
+
         {/* Tab nav */}
-        <div className="flex gap-2 flex-wrap bg-white p-2 rounded-2xl border border-[#046161]/20 shadow-xs">
-          {tabs.map(t => {
-            const Icon = t.icon;
-            const active = tab === t.key;
-            return (
-              <button
-                key={t.key}
-                onClick={() => setTab(t.key)}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition ${
-                  active
-                    ? 'bg-[#046161] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-[#046161] hover:bg-[#046161]/8'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                {t.label}
-              </button>
-            );
-          })}
+        <div className="flex gap-2 flex-wrap items-center justify-between bg-white p-2 rounded-2xl border border-[#046161]/20 shadow-xs">
+          <div className="flex gap-2 flex-wrap">
+            {tabs.map(t => {
+              const Icon = t.icon;
+              const active = tab === t.key;
+              return (
+                <button
+                  type="button"
+                  key={t.key}
+                  onClick={() => setTab(t.key)}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition ${
+                    active
+                      ? 'bg-[#046161] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-[#046161] hover:bg-[#046161]/8'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={unduhPrediksiCsv}
+            disabled={downloadingPrediksi}
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] bg-[#046161] hover:bg-[#034A4A] disabled:opacity-50 text-white px-4 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-xs transition-colors"
+          >
+            {downloadingPrediksi ? (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Download className="w-4 h-4" aria-hidden="true" />
+            )}
+            {downloadingPrediksi ? 'Menghitung & Mengunduh...' : 'Unduh Prediksi CSV'}
+          </button>
         </div>
 
         <div className="bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 shadow-xs">
