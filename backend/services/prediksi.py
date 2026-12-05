@@ -1,3 +1,4 @@
+import itertools
 import numpy as np
 from pmdarima import auto_arima
 from statsmodels.tsa.holtwinters import ExponentialSmoothing
@@ -54,42 +55,39 @@ def prediksi_arima(data_training, data_testing, n_forecast):
         }
     }
 
+GRID = [round(x, 2) for x in np.arange(0.1, 1.0, 0.1)]   # 0.1 s.d. 0.9
+
+def _cari_alpha_beta(data_training):
+    """Grid search: pilih (alpha, beta) dengan SSE terkecil pada data training."""
+    terbaik, sse_min = None, float('inf')
+    for a, b in itertools.product(GRID, GRID):
+        m = ExponentialSmoothing(data_training, trend='add', seasonal=None).fit(
+            smoothing_level=a, smoothing_trend=b, optimized=False)
+        if m.sse < sse_min:
+            sse_min, terbaik = m.sse, (a, b)
+    return terbaik
+
+def _fit_des(data, a, b):
+    return ExponentialSmoothing(data, trend='add', seasonal=None).fit(
+        smoothing_level=a, smoothing_trend=b, optimized=False)
+
 def prediksi_des(data_training, data_testing, n_forecast):
-    """
-    Double Exponential Smoothing (Holt's method)
-    """
-    model = ExponentialSmoothing(
-        data_training,
-        trend='add',
-        seasonal=None
-    ).fit(optimized=True)
-    
-    # Prediksi untuk data testing
+    a, b = _cari_alpha_beta(data_training)              # dicari di data training saja
+    model = _fit_des(data_training, a, b)
     pred_testing = model.forecast(len(data_testing))
-    
-    # Hitung evaluasi
+
     mae = mean_absolute_error(data_testing, pred_testing)
     rmse = np.sqrt(mean_squared_error(data_testing, pred_testing))
     mape = hitung_mape(data_testing, pred_testing)
-    
-    # Prediksi ke depan pakai semua data
+
     all_data = data_training + data_testing
-    model_final = ExponentialSmoothing(
-        all_data,
-        trend='add',
-        seasonal=None
-    ).fit(optimized=True)
-    hasil_prediksi = model_final.forecast(n_forecast)
-    
+    a2, b2 = _cari_alpha_beta(all_data)                 # cari ulang untuk model akhir
+    hasil_prediksi = _fit_des(all_data, a2, b2).forecast(n_forecast)
+
     return {
         'metode': 'DES',
-        'alpha': round(model_final.params['smoothing_level'], 4),
-        'beta': round(model_final.params['smoothing_trend'], 4),
+        'alpha': a2, 'beta': b2,
         'pred_testing': pred_testing.tolist(),
         'hasil_prediksi': hasil_prediksi.tolist(),
-        'evaluasi': {
-            'MAE': round(mae, 2),
-            'RMSE': round(rmse, 2),
-            'MAPE': round(mape, 4)
-        }
+        'evaluasi': {'MAE': round(mae, 2), 'RMSE': round(rmse, 2), 'MAPE': round(mape, 4)}
     }
