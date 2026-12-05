@@ -4,7 +4,7 @@ from flask import Blueprint, request, jsonify, session
 auth_bp = Blueprint('auth', __name__, url_prefix='/api/auth')
 
 ADMIN_USERNAME = os.getenv('ADMIN_USERNAME', 'admin')
-ADMIN_PASSWORD = os.getenv('ADMIN_PASSWORD', 'cilacap2024')
+ADMIN_PASSWORD = os.getenv('ADMIN_PASSWORD', '')
 
 
 @auth_bp.route('/login', methods=['POST'])

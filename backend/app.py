@@ -16,7 +16,7 @@ app.config['SQLALCHEMY_DATABASE_URI'] = (
     f"@{os.getenv('DB_HOST')}/{os.getenv('DB_NAME')}"
 )
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'cilacap-secret-key-2024')
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', os.urandom(24).hex())
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'   # ← wajib biar cookie dikirim dari localhost:5173
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 
