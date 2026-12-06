@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { getKecamatan, downloadLaporanPdf } from '../api';
 import axios from 'axios';
 import ProfilKecamatanPanel from '../components/ProfilKecamatanPanel';
+import DisclaimerNote from '../components/DisclaimerNote';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, ResponsiveContainer, BarChart, Bar,
@@ -39,7 +40,7 @@ function StatCard({ label, value, subtitle, icon: Icon, badgeClass }) {
           {value}
         </div>
         {subtitle && (
-          <div className="text-[11px] font-semibold text-[#046161] mt-0.5">{subtitle}</div>
+          <div className="text-xs font-semibold text-[#046161] mt-0.5">{subtitle}</div>
         )}
       </div>
       <div className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${badgeClass}`}>
@@ -435,7 +436,11 @@ export default function Dashboard() {
 
                 {!selectedTahun && dinamika.length > 0 && (
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                    <div className="rounded-2xl border border-slate-200/80 bg-[#FAFCFC] p-4">
+                    <div
+                      className="rounded-2xl border border-slate-200/80 bg-[#FAFCFC] p-4"
+                      role="img"
+                      aria-label={`Grafik tren kelahiran dan kematian penduduk Kecamatan ${namaKec}.`}
+                    >
                       <p className="text-sm font-bold text-slate-800 mb-3">
                         Tren Kelahiran &amp; Kematian
                       </p>
@@ -447,12 +452,16 @@ export default function Dashboard() {
                           <Tooltip />
                           <Legend />
                           <Line type="monotone" dataKey="kelahiran" stroke="#046161" strokeWidth={2.5} name="Kelahiran" dot />
-                          <Line type="monotone" dataKey="kematian"  stroke="#dc2626" strokeWidth={2.5} name="Kematian"  dot />
+                          <Line type="monotone" dataKey="kematian"  stroke="#dc2626" strokeWidth={2.5} strokeDasharray="5 3" name="Kematian"  dot />
                         </LineChart>
                       </ResponsiveContainer>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200/80 bg-[#FAFCFC] p-4">
+                    <div
+                      className="rounded-2xl border border-slate-200/80 bg-[#FAFCFC] p-4"
+                      role="img"
+                      aria-label={`Grafik perbandingan migrasi masuk dan migrasi keluar penduduk Kecamatan ${namaKec}.`}
+                    >
                       <p className="text-sm font-bold text-slate-800 mb-3">
                         Migrasi Masuk vs Keluar
                       </p>
@@ -691,7 +700,11 @@ export default function Dashboard() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-6 rounded-2xl border border-slate-200/80 bg-[#FAFCFC] p-4">
+              <div
+                className="lg:col-span-6 rounded-2xl border border-slate-200/80 bg-[#FAFCFC] p-4"
+                role="img"
+                aria-label="Grafik komposisi pekerjaan penduduk Kabupaten Cilacap berdasarkan jenis kelamin."
+              >
                 <ResponsiveContainer width="100%" height={340}>
                   <BarChart
                     data={pekerjaan.filter(p => p.total > 10000)}
@@ -699,8 +712,8 @@ export default function Dashboard() {
                     margin={{ top: 5, right: 20, left: 110, bottom: 5 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis type="number" tickFormatter={v => (v / 1000).toFixed(0) + 'rb'} tick={{ fontSize: 11 }} />
-                    <YAxis type="category" dataKey="kategori" tick={{ fontSize: 11 }} width={110} />
+                    <XAxis type="number" tickFormatter={v => (v / 1000).toFixed(0) + 'rb'} tick={{ fontSize: 12 }} />
+                    <YAxis type="category" dataKey="kategori" tick={{ fontSize: 12 }} width={110} />
                     <Tooltip formatter={v => v.toLocaleString('id-ID')} />
                     <Legend />
                     <Bar dataKey="laki_laki" fill="#046161" name="Laki-laki" stackId="a" />
@@ -734,6 +747,8 @@ export default function Dashboard() {
             </div>
           </section>
         )}
+
+        <DisclaimerNote />
       </div>
     </div>
   );

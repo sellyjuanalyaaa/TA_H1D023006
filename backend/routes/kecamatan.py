@@ -3,6 +3,7 @@ from models.kecamatan import Kecamatan
 from models.data_penduduk import DataPenduduk
 from models.demografis_usia import DemografisUsia
 from models.komposisi_agama import KomposisiAgama
+from services.split import label_jenis_data
 
 kecamatan_bp = Blueprint('kecamatan', __name__)
 
@@ -21,6 +22,7 @@ def get_kecamatan_profil(id):
     kec = Kecamatan.query.get_or_404(id)
     history = DataPenduduk.query.filter_by(kecamatan_id=id)\
         .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
+    labels = label_jenis_data(history)
     demografis = DemografisUsia.query.filter_by(kecamatan_id=id).first()
     agama = KomposisiAgama.query.filter_by(kecamatan_id=id).first()
 
@@ -33,7 +35,7 @@ def get_kecamatan_profil(id):
                 'semester': h.semester,
                 'periode': f'Sem{h.semester}-{h.tahun}',
                 'jumlah_penduduk': h.jumlah_penduduk,
-                'jenis_data': h.jenis_data,
+                'jenis_data': labels.get(h.id, 'training'),
             }
             for h in history
         ],

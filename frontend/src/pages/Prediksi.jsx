@@ -6,27 +6,32 @@ import {
 } from 'recharts';
 import {
   RefreshCw,
-  Activity,
-  BarChart3,
-  Percent,
   AlertCircle,
   Loader2,
-  Calendar,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
+import {
+  formatPeriodePanjang,
+  getAkurasiInfo,
+  getNamaMetodeRamah,
+  PENJELASAN_METRIK,
+} from '../utils/plainLanguage';
+import DisclaimerNote from '../components/DisclaimerNote';
 
 function Prediksi() {
   const [kecamatan, setKecamatan] = useState([]);
   const [selectedKec, setSelectedKec] = useState('1');
-  const [metode, setMetode] = useState('arima');
+  const [metode, setMetode] = useState('auto');
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [hasil, setHasil] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    getKecamatan().then(res => setKecamatan(res.data));
+    getKecamatan().then(res => setKecamatan(res.data)).catch(() => {});
   }, []);
 
-  // Auto-load saat pertama kali + saat kecamatan/metode berubah
   useEffect(() => {
     if (!selectedKec) return;
     jalankanPrediksi(selectedKec, metode);
@@ -36,14 +41,35 @@ function Prediksi() {
     setLoading(true);
     setHasil(null);
     setError(null);
+
+    if (met === 'auto') {
+      Promise.all([
+        getPrediksi(kecId, 'arima', 6),
+        getPrediksi(kecId, 'des', 6),
+      ])
+        .then(([resArima, resDes]) => {
+          const pdArima = resArima.data;
+          const pdDes = resDes.data;
+          const best = pdArima.evaluasi.MAPE <= pdDes.evaluasi.MAPE ? pdArima : pdDes;
+          setHasil({ ...best, dipilihkanOtomatis: true });
+          setLoading(false);
+        })
+        .catch(err => {
+          console.error(err);
+          setError('Gagal memuat prediksi. Pastikan server backend berjalan.');
+          setLoading(false);
+        });
+      return;
+    }
+
     getPrediksi(kecId, met, 6)
       .then(res => {
-        setHasil(res.data);
+        setHasil({ ...res.data, dipilihkanOtomatis: false });
         setLoading(false);
       })
       .catch(err => {
         console.error(err);
-        setError('Gagal memuat prediksi. Pastikan backend berjalan.');
+        setError('Gagal memuat prediksi. Pastikan server backend berjalan.');
         setLoading(false);
       });
   };
@@ -55,7 +81,6 @@ function Prediksi() {
     const aktualTraining = hasil.data_training ?? [];
     const aktualTesting  = hasil.data_testing  ?? [];
 
-    // Data aktual training
     hasil.periode_training.forEach((p, i) => {
       data.push({
         periode: p,
@@ -65,7 +90,6 @@ function Prediksi() {
       });
     });
 
-    // Data testing: aktual vs prediksi
     hasil.periode_testing.forEach((p, i) => {
       data.push({
         periode: p,
@@ -75,7 +99,6 @@ function Prediksi() {
       });
     });
 
-    // Forecast ke depan
     hasil.periode_forecast.forEach((p, i) => {
       data.push({
         periode: p,
@@ -88,59 +111,116 @@ function Prediksi() {
     return data;
   };
 
+  const namaKec =
+    kecamatan.find(k => String(k.id) === String(selectedKec))?.nama_kecamatan || '';
+
+  const buildRingkasan = () => {
+    if (!hasil || !hasil.data_testing?.length || !hasil.hasil_prediksi?.length) return null;
+    const awalVal = hasil.data_testing[hasil.data_testing.length - 1];
+    const awalPeriode = formatPeriodePanjang(hasil.periode_testing[hasil.periode_testing.length - 1]);
+    const akhirVal = Math.round(hasil.hasil_prediksi[hasil.hasil_prediksi.length - 1]);
+    const akhirPeriode = formatPeriodePanjang(hasil.periode_forecast[hasil.periode_forecast.length - 1]);
+    const selisih = akhirVal - awalVal;
+    const persen = awalVal > 0 ? (selisih / awalVal) * 100 : 0;
+    const arah = selisih > 0 ? 'naik' : selisih < 0 ? 'turun' : 'relatif stabil';
+    const tanda = persen > 0 ? '+' : '';
+    return {
+      awalVal,
+      awalPeriode,
+      akhirVal,
+      akhirPeriode,
+      selisih,
+      persenStr: `${tanda}${persen.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`,
+      arah,
+    };
+  };
+
+  const ringkasan = buildRingkasan();
+  const akurasi = getAkurasiInfo(hasil?.evaluasi?.MAPE);
+  const infoMetode = getNamaMetodeRamah(hasil?.metode);
+
   return (
     <div className="min-h-screen bg-[#F6F9F9] pb-16">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6">
-
-        <div className="bg-batik-teal rounded-2xl p-6 sm:p-8 text-white shadow-md ring-1 ring-[#C8B682]/40">
+        <div className="bg-batik-teal rounded-2xl p-6 sm:p-8 text-white ring-1 ring-[#C8B682]/40">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
             Prediksi Pertumbuhan Penduduk
           </h1>
-          <p className="text-sm text-teal-100 mt-1.5">
-            Kabupaten Cilacap, Model ARIMA &amp; Double Exponential Smoothing
+          <p className="text-sm text-teal-100 mt-1.5 max-w-2xl">
+            Pilih kecamatan untuk melihat perkiraan jumlah penduduk 6 semester ke depan. Sistem secara otomatis memakai metode yang paling akurat.
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#046161]/25 p-5 shadow-xs flex flex-wrap gap-3 items-center justify-between">
-          <div className="flex flex-wrap gap-3 items-center flex-1">
-            <select
-              aria-label="Pilih kecamatan"
-              value={selectedKec}
-              onChange={e => setSelectedKec(e.target.value)}
-              className="px-4 py-2.5 text-sm font-medium bg-[#F6F9F9] border border-[#046161]/30 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#046161]/30 focus:border-[#046161] min-w-[210px]"
-            >
-              <option value="">-- Pilih Kecamatan --</option>
-              {kecamatan.map(k => (
-                <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>
-              ))}
-            </select>
+        <div className="bg-white rounded-2xl border border-[#046161]/25 p-5 space-y-3">
+          <div className="flex flex-wrap gap-3 items-center justify-between">
+            <div className="flex flex-wrap gap-3 items-center">
+              <label htmlFor="select-kec-prediksi" className="text-xs font-bold text-slate-700">
+                Kecamatan
+              </label>
+              <select
+                id="select-kec-prediksi"
+                value={selectedKec}
+                onChange={e => setSelectedKec(e.target.value)}
+                className="px-4 py-2.5 text-sm font-medium bg-[#F6F9F9] border border-[#046161]/30 rounded-xl text-slate-900 min-w-[220px]"
+              >
+                <option value="">-- Pilih Kecamatan --</option>
+                {kecamatan.map(k => (
+                  <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>
+                ))}
+              </select>
 
-            <select
-              aria-label="Pilih metode prediksi"
-              value={metode}
-              onChange={e => setMetode(e.target.value)}
-              className="px-4 py-2.5 text-sm font-medium bg-[#F6F9F9] border border-[#046161]/30 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#046161]/30 focus:border-[#046161]"
+              <button
+                type="button"
+                onClick={() => setShowAdvanced(prev => !prev)}
+                aria-expanded={showAdvanced}
+                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-[#F6F9F9] hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors"
+              >
+                <span>Opsi lanjutan</span>
+                {showAdvanced ? (
+                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => jalankanPrediksi(selectedKec, metode)}
+              disabled={loading || !selectedKec}
+              className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[40px] px-5 py-2 rounded-xl bg-[#046161] hover:bg-[#034A4A] disabled:opacity-50 text-white text-sm font-bold transition-colors"
             >
-              <option value="arima">ARIMA</option>
-              <option value="des">Double Exponential Smoothing</option>
-            </select>
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              {loading ? 'Menghitung...' : 'Hitung Ulang'}
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => jalankanPrediksi(selectedKec, metode)}
-            disabled={loading || !selectedKec}
-            className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#046161] hover:bg-[#034A4A] disabled:opacity-50 text-white text-sm font-bold shadow-xs transition-colors"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            {loading ? 'Menghitung...' : 'Hitung Ulang'}
-          </button>
+          {showAdvanced && (
+            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
+              <label htmlFor="select-metode-prediksi" className="text-xs font-bold text-slate-700">
+                Metode perhitungan
+              </label>
+              <select
+                id="select-metode-prediksi"
+                value={metode}
+                onChange={e => setMetode(e.target.value)}
+                className="px-4 py-2 text-sm font-medium bg-[#F6F9F9] border border-[#046161]/30 rounded-xl text-slate-900"
+              >
+                <option value="auto">Otomatis (Metode Paling Akurat)</option>
+                <option value="arima">ARIMA (Pola Naik-Turun Historis)</option>
+                <option value="des">DES / Double Exponential Smoothing (Tren Terbaru)</option>
+              </select>
+              <span className="text-xs text-slate-600">
+                Bawaan sistem memilih metode dengan persentase kesalahan terkecil untuk kecamatan ini.
+              </span>
+            </div>
+          )}
         </div>
 
         {loading && (
-          <div className="bg-white rounded-2xl border border-[#046161]/20 p-10 flex items-center justify-center gap-3 text-sm font-semibold text-[#046161]">
-            <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
-            Menghitung prediksi...
+          <div className="bg-white rounded-2xl border border-[#046161]/20 p-10 flex items-center justify-center gap-2.5 text-sm font-semibold text-[#046161]">
+            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            Menghitung perkiraan jumlah penduduk...
           </div>
         )}
 
@@ -153,102 +233,136 @@ function Prediksi() {
 
         {hasil && (
           <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
-                Hasil Prediksi:{' '}
-                <span className="text-[#046161]">{hasil.metode?.toUpperCase()}</span>
-              </h2>
-              <span className="text-xs font-bold px-3 py-1 rounded-lg bg-[#046161]/10 text-[#046161]">
-                6 Periode ke Depan
-              </span>
-            </div>
+            {ringkasan && (
+              <section
+                aria-label="Ringkasan hasil prediksi"
+                className="bg-white rounded-2xl border border-[#046161]/30 border-l-4 border-l-[#046161] p-5 sm:p-6 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-extrabold text-slate-900">
+                    Ringkasan Perkiraan {namaKec ? `Kecamatan ${namaKec}` : ''}
+                  </h2>
+                  <span className={`text-xs font-bold px-3 py-1 rounded-lg border ${akurasi.badgeClass}`}>
+                    Akurasi: {akurasi.label}
+                  </span>
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
-              {[
-                {
-                  label: 'MAE (Mean Absolute Error)',
-                  value: hasil.evaluasi?.MAE?.toLocaleString('id-ID', { maximumFractionDigits: 2 }),
-                  icon: Activity,
-                  badge: 'bg-[#046161]/10 text-[#046161]',
-                },
-                {
-                  label: 'RMSE (Root Mean Squared Error)',
-                  value: hasil.evaluasi?.RMSE?.toLocaleString('id-ID', { maximumFractionDigits: 2 }),
-                  icon: BarChart3,
-                  badge: 'bg-[#C8B682]/25 text-[#5c4e24]',
-                },
-                {
-                  label: 'MAPE (Mean Absolute % Error)',
-                  value: `${hasil.evaluasi?.MAPE}%`,
-                  icon: Percent,
-                  badge: 'bg-[#046161]/10 text-[#046161]',
-                },
-              ].map(e => {
-                const Icon = e.icon;
-                return (
-                  <div
-                    key={e.label}
-                    className="bg-white rounded-xl border border-[#046161]/30 px-5 py-4 flex items-center justify-between gap-4 shadow-xs"
-                  >
-                    <div>
-                      <div className="text-xs font-medium text-slate-600 mb-1">{e.label}</div>
-                      <div className="text-2xl font-extrabold text-slate-900">{e.value}</div>
-                    </div>
-                    <div className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${e.badge}`}>
-                      <Icon className="w-5 h-5" aria-hidden="true" />
-                    </div>
+                <p className="text-sm sm:text-base text-slate-800 leading-relaxed">
+                  Penduduk {namaKec ? `Kecamatan ${namaKec}` : 'kecamatan ini'} diperkirakan{' '}
+                  <strong>{ringkasan.arah}</strong> dari{' '}
+                  <strong>{ringkasan.awalVal.toLocaleString('id-ID')} jiwa</strong> ({ringkasan.awalPeriode}) menjadi{' '}
+                  <strong>{ringkasan.akhirVal.toLocaleString('id-ID')} jiwa</strong> ({ringkasan.akhirPeriode}),
+                  atau sekitar <strong>{ringkasan.persenStr}</strong> dalam 6 semester ke depan.
+                </p>
+
+                <div className="pt-3 border-t border-slate-100 text-xs text-slate-700 space-y-1">
+                  <div>
+                    <strong>Metode yang dipakai:</strong> {infoMetode.singkat}
+                    {hasil.dipilihkanOtomatis ? ' (dipilih otomatis karena paling akurat untuk kecamatan ini)' : ' (pilihan manual)'}.{' '}
+                    {infoMetode.penjelasan}
                   </div>
-                );
-              })}
-            </div>
+                  <div>
+                    <strong>Penilaian akurasi:</strong> {akurasi.ringkas}
+                  </div>
+                </div>
+              </section>
+            )}
 
-            <div className="bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 shadow-xs">
-              <h3 className="text-base font-extrabold text-slate-900 mb-4">
-                Grafik Aktual vs Prediksi
-              </h3>
-              <ResponsiveContainer width="100%" height={340}>
-                <LineChart data={buildChartData()} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="periode" tick={{ fontSize: 11 }} />
-                  <YAxis tickFormatter={v => v ? v.toLocaleString('id-ID') : ''} tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={v => v ? v.toLocaleString('id-ID') : '-'} />
-                  <Legend />
-                  <Line type="monotone" dataKey="aktual"           stroke="#64748b" name="Aktual"           dot strokeWidth={2.5} connectNulls={false} />
-                  <Line type="monotone" dataKey="prediksi_testing" stroke="#046161" name="Prediksi Testing" dot strokeWidth={2.5} connectNulls={false} />
-                  <Line type="monotone" dataKey="forecast"         stroke="#10b981" name="Forecast"         dot strokeWidth={2.5} strokeDasharray="5 5" connectNulls={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 shadow-xs">
-              <div className="flex items-center gap-2 mb-4">
-                <Calendar className="w-4 h-4 text-[#046161]" aria-hidden="true" />
-                <h3 className="text-base font-extrabold text-slate-900">
-                  Hasil Prediksi ke Depan
-                </h3>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-8 bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 space-y-3">
+                <div>
+                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                    Grafik Data Sebenarnya dan Perkiraan Penduduk
+                  </h2>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Garis utuh: data sebenarnya · garis titik: prediksi pada data uji · garis putus-putus: prediksi ke depan.
+                  </p>
+                </div>
+                <div
+                  role="img"
+                  aria-label={
+                    ringkasan
+                      ? `Grafik perkembangan penduduk Kecamatan ${namaKec}: data sebenarnya terakhir ${ringkasan.awalVal.toLocaleString('id-ID')} jiwa pada ${ringkasan.awalPeriode}, diperkirakan menjadi ${ringkasan.akhirVal.toLocaleString('id-ID')} jiwa pada ${ringkasan.akhirPeriode} (${ringkasan.persenStr}).`
+                      : 'Grafik data sebenarnya dan perkiraan penduduk.'
+                  }
+                >
+                  <ResponsiveContainer width="100%" height={330}>
+                    <LineChart data={buildChartData()} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="periode" tick={{ fontSize: 12 }} />
+                      <YAxis tickFormatter={v => v ? v.toLocaleString('id-ID') : ''} tick={{ fontSize: 12 }} />
+                      <Tooltip formatter={v => v ? `${v.toLocaleString('id-ID')} jiwa` : '-'} />
+                      <Legend />
+                      <Line type="monotone" dataKey="aktual"           stroke="#046161" name="Data sebenarnya"       dot={{ r: 3 }} strokeWidth={2.4} connectNulls={false} />
+                      <Line type="monotone" dataKey="prediksi_testing" stroke="#2563eb" name="Prediksi pada data uji" dot={{ r: 3.5 }} strokeWidth={2.4} strokeDasharray="2 3" connectNulls={false} />
+                      <Line type="monotone" dataKey="forecast"         stroke="#059669" name="Prediksi ke depan"     dot={{ r: 4 }} strokeWidth={2.4} strokeDasharray="6 4" connectNulls={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-[#046161]/20 max-w-xl">
-                <table className="w-full text-sm border-collapse tabular-nums">
-                  <thead>
-                    <tr className="bg-[#046161] text-white">
-                      <th className="px-5 py-3 text-left font-bold">Periode</th>
-                      <th className="px-5 py-3 text-right font-bold">Jumlah Penduduk (Prediksi)</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {hasil.periode_forecast.map((p, i) => (
-                      <tr key={p} className={`${i % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'} hover:bg-[#046161]/5 transition-colors`}>
-                        <td className="px-5 py-3 font-medium text-slate-700">{p}</td>
-                        <td className="px-5 py-3 text-right font-extrabold text-slate-900">
-                          {Math.round(hasil.hasil_prediksi[i]).toLocaleString('id-ID')}
-                        </td>
+              <div className="lg:col-span-4 bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 space-y-4">
+                <h2 className="text-base font-extrabold text-slate-900">
+                  Prediksi 6 Semester ke Depan
+                </h2>
+                <div className="overflow-x-auto border border-[#046161]/20 rounded-xl">
+                  <table className="w-full text-sm border-collapse tabular-nums">
+                    <thead>
+                      <tr className="bg-[#046161] text-white">
+                        <th className="px-4 py-2.5 text-left text-xs font-bold">Periode</th>
+                        <th className="px-4 py-2.5 text-right text-xs font-bold">Perkiraan</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {hasil.periode_forecast.map((p, i) => (
+                        <tr key={p} className={i % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'}>
+                          <td className="px-4 py-2.5 text-xs sm:text-sm text-slate-700">{formatPeriodePanjang(p)}</td>
+                          <td className="px-4 py-2.5 text-right font-extrabold text-slate-900">
+                            {Math.round(hasil.hasil_prediksi[i]).toLocaleString('id-ID')} jiwa
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
+
+            <section className="bg-white rounded-2xl border border-[#046161]/20 overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-100 bg-[#FAFCFC]">
+                <h2 className="text-base font-extrabold text-slate-900">Ukuran Akurasi Prediksi</h2>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Dihitung dari perbandingan prediksi pada data uji terhadap data sebenarnya. Semakin kecil angkanya, semakin akurat.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 tabular-nums">
+                {[
+                  {
+                    label: 'MAE (Rata-rata Selisih)',
+                    value: `${hasil.evaluasi?.MAE?.toLocaleString('id-ID', { maximumFractionDigits: 2 })} jiwa`,
+                    desc: PENJELASAN_METRIK.MAE,
+                  },
+                  {
+                    label: 'RMSE (Kesalahan Kuadrat)',
+                    value: `${hasil.evaluasi?.RMSE?.toLocaleString('id-ID', { maximumFractionDigits: 2 })} jiwa`,
+                    desc: PENJELASAN_METRIK.RMSE,
+                  },
+                  {
+                    label: 'MAPE (Persentase Kesalahan)',
+                    value: `${hasil.evaluasi?.MAPE}%`,
+                    desc: PENJELASAN_METRIK.MAPE,
+                  },
+                ].map(e => (
+                  <div key={e.label} className="p-5 space-y-1.5">
+                    <div className="text-xs font-bold text-slate-600">{e.label}</div>
+                    <div className="text-2xl font-extrabold text-slate-900">{e.value}</div>
+                    <p className="text-xs text-slate-600 leading-relaxed pt-1">{e.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <DisclaimerNote />
           </div>
         )}
       </div>

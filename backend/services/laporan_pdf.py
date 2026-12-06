@@ -30,6 +30,7 @@ from models.demografis_usia import DemografisUsia
 from models.komposisi_agama import KomposisiAgama
 from models.komposisi_pekerjaan import KomposisiPekerjaan
 from services.prediksi import prediksi_arima, prediksi_des
+from services.split import split_data
 
 TEAL = colors.HexColor('#046161')
 TEAL_LIGHT = colors.HexColor('#E8F3F3')
@@ -333,11 +334,10 @@ def _generate_forecast_periodes(last_tahun, last_sem, n_forecast):
 
 
 def _compute_kecamatan_prediksi(kec_id, n_forecast=6):
-    train_rec = DataPenduduk.query.filter_by(kecamatan_id=kec_id, jenis_data='training')\
-        .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
-    test_rec = DataPenduduk.query.filter_by(kecamatan_id=kec_id, jenis_data='testing')\
-        .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
-    if not train_rec or not test_rec:
+    records = DataPenduduk.query.filter_by(kecamatan_id=kec_id).all()
+    try:
+        train_rec, test_rec = split_data(records)
+    except ValueError:
         return None
 
     train = [r.jumlah_penduduk for r in train_rec]

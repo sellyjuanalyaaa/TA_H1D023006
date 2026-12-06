@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getKecamatanProfil, getPrediksi, downloadLaporanPdf } from '../api';
+import { getAkurasiInfo, formatPeriodePanjang } from '../utils/plainLanguage';
+import DisclaimerNote from './DisclaimerNote';
 import MiniPetaKecamatan from './MiniPetaKecamatan';
 import {
   LineChart,
@@ -410,8 +412,8 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
               History Penduduk &amp; Prediksi 6 Semester ke Depan
             </h4>
             {prediksi && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-[#046161]/10 text-[#046161]">
-                {prediksi.metode} (MAPE {prediksi.evaluasi.MAPE.toFixed(2)}%)
+              <span className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-md border ${getAkurasiInfo(prediksi.evaluasi.MAPE).badgeClass}`}>
+                {prediksi.metode} ({getAkurasiInfo(prediksi.evaluasi.MAPE).label}, meleset {prediksi.evaluasi.MAPE.toFixed(2)}%)
               </span>
             )}
           </div>
@@ -446,13 +448,17 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Grafik gabungan */}
-          <div className="lg:col-span-7 rounded-2xl border border-slate-200/80 bg-[#FAFCFC] p-4">
+          <div
+            className="lg:col-span-7 rounded-2xl border border-slate-200/80 bg-[#FAFCFC] p-4"
+            role="img"
+            aria-label={`Grafik data sebenarnya dan prediksi 6 semester ke depan untuk Kecamatan ${kec.nama_kecamatan}.`}
+          >
             {combinedChartData.length > 0 ? (
               <ResponsiveContainer width="100%" height={260}>
                 <LineChart data={combinedChartData} margin={{ top: 5, right: 16, left: 6, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="periode" tick={{ fontSize: 10 }} />
-                  <YAxis tickFormatter={(v) => (v ? v.toLocaleString('id-ID') : '')} tick={{ fontSize: 10 }} />
+                  <XAxis dataKey="periode" tick={{ fontSize: 12 }} />
+                  <YAxis tickFormatter={(v) => (v ? v.toLocaleString('id-ID') : '')} tick={{ fontSize: 12 }} />
                   <Tooltip formatter={(v) => (v ? v.toLocaleString('id-ID') + ' jiwa' : '-')} />
                   <Legend />
                   <Line
@@ -461,17 +467,17 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
                     stroke="#046161"
                     strokeWidth={2.5}
                     dot={{ r: 2.5 }}
-                    name="History Aktual"
+                    name="Data sebenarnya"
                     connectNulls={false}
                   />
                   <Line
                     type="monotone"
                     dataKey="prediksi"
-                    stroke="#10b981"
+                    stroke="#059669"
                     strokeWidth={2.5}
-                    strokeDasharray="5 5"
+                    strokeDasharray="6 4"
                     dot={{ r: 3 }}
-                    name="Prediksi 6 Smt"
+                    name="Prediksi ke depan"
                     connectNulls={false}
                   />
                 </LineChart>
@@ -503,7 +509,7 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
                     <tbody className="divide-y divide-slate-100">
                       {prediksi.rows.map((r, i) => (
                         <tr key={r.periode} className={i % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'}>
-                          <td className="px-4 py-2 font-medium text-slate-700">{r.periode}</td>
+                          <td className="px-4 py-2 font-medium text-slate-700">{formatPeriodePanjang(r.periode)}</td>
                           <td className="px-4 py-2 text-right font-extrabold text-slate-900">
                             {r.nilai.toLocaleString('id-ID')} jiwa
                           </td>
@@ -529,7 +535,7 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
                   <tbody className="divide-y divide-slate-100">
                     {history.map((h, i) => (
                       <tr key={h.id} className={i % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'}>
-                        <td className="px-4 py-2 font-medium text-slate-700">{h.periode}</td>
+                        <td className="px-4 py-2 font-medium text-slate-700">{formatPeriodePanjang(h.periode)}</td>
                         <td className="px-4 py-2 text-right font-bold text-slate-900">
                           {h.jumlah_penduduk.toLocaleString('id-ID')} jiwa
                         </td>
@@ -541,6 +547,8 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
             )}
           </div>
         </div>
+
+        <DisclaimerNote />
       </div>
     </div>
   );

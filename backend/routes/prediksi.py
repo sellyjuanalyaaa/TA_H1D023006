@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify, request
 from models.data_penduduk import DataPenduduk
 from services.prediksi import prediksi_arima, prediksi_des
+from services.split import split_data
 
 prediksi_bp = Blueprint('prediksi', __name__)
 
@@ -9,20 +10,14 @@ def get_prediksi(kecamatan_id):
     metode = request.args.get('metode', 'arima').lower()
     n_forecast = int(request.args.get('n_forecast', 4))
 
-    # Ambil data training
-    training = DataPenduduk.query.filter_by(
-        kecamatan_id=kecamatan_id,
-        jenis_data='training'
-    ).order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
-
-    # Ambil data testing
-    testing = DataPenduduk.query.filter_by(
-        kecamatan_id=kecamatan_id,
-        jenis_data='testing'
-    ).order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
-
-    if not training or not testing:
+    records = DataPenduduk.query.filter_by(kecamatan_id=kecamatan_id).all()
+    if not records:
         return jsonify({'error': 'Data tidak ditemukan'}), 404
+
+    try:
+        training, testing = split_data(records)
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
 
     data_training = [d.jumlah_penduduk for d in training]
     data_testing = [d.jumlah_penduduk for d in testing]

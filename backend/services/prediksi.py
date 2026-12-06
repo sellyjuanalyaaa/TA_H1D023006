@@ -46,6 +46,7 @@ def prediksi_arima(data_training, data_testing, n_forecast):
     return {
         'metode': 'ARIMA',
         'order': str(model.order),
+        'order_final': str(model_final.order),
         'pred_testing': pred_testing.tolist(),
         'hasil_prediksi': hasil_prediksi.tolist(),
         'evaluasi': {

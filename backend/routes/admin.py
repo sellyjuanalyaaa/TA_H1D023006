@@ -3,6 +3,7 @@ import csv
 from functools import wraps
 from flask import Blueprint, request, jsonify, session, make_response
 from extensions import db
+from services.split import split_data, label_jenis_data
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/api/admin')
 
@@ -38,7 +39,13 @@ def get_all_data():
     if kecamatan_id:
         query = query.filter_by(kecamatan_id=kecamatan_id)
     data = query.all()
-    return jsonify({'success': True, 'data': [d.to_dict() for d in data]})
+    labels = label_jenis_data(data)
+    result = []
+    for d in data:
+        row = d.to_dict()
+        row['jenis_data'] = labels.get(d.id, 'training')
+        result.append(row)
+    return jsonify({'success': True, 'data': result})
 
 
 @admin_bp.route('/data-penduduk', methods=['POST'])
@@ -59,12 +66,15 @@ def tambah_data():
     if existing:
         return jsonify({'error': 'Data untuk kecamatan, semester, dan tahun tersebut sudah ada'}), 409
 
+    kec = Kecamatan.query.get(body['kecamatan_id'])
     baru = DataPenduduk(
         kecamatan_id=body['kecamatan_id'],
+        nama_kecamatan=kec.nama_kecamatan if kec else None,
+        periode=f"sem{body['semester']}-{body['tahun']}",
         semester=body['semester'],
         tahun=body['tahun'],
         jumlah_penduduk=body['jumlah_penduduk'],
-        jenis_data=body.get('jenis_data', 'testing'),
+        jenis_data='testing',
     )
     db.session.add(baru)
     db.session.commit()
@@ -83,8 +93,8 @@ def update_data(id):
         record.semester = body['semester']
     if 'tahun' in body:
         record.tahun = body['tahun']
-    if 'jenis_data' in body:
-        record.jenis_data = body['jenis_data']
+    if 'semester' in body or 'tahun' in body:
+        record.periode = f"sem{record.semester}-{record.tahun}"
     db.session.commit()
     return jsonify({'success': True, 'message': 'Data berhasil diperbarui', 'data': record.to_dict()})
 
@@ -370,20 +380,19 @@ def evaluasi_model(kecamatan_id):
     from services.prediksi import prediksi_arima, prediksi_des
 
     kec = Kecamatan.query.get_or_404(kecamatan_id)
-    training_records = DataPenduduk.query.filter_by(kecamatan_id=kecamatan_id, jenis_data='training')\
-        .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
-    testing_records = DataPenduduk.query.filter_by(kecamatan_id=kecamatan_id, jenis_data='testing')\
-        .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
+    records = DataPenduduk.query.filter_by(kecamatan_id=kecamatan_id).all()
 
-    if not training_records or not testing_records:
-        return jsonify({'error': 'Data training/testing tidak ditemukan'}), 404
+    try:
+        training_records, testing_records = split_data(records)
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
 
     training = [r.jumlah_penduduk for r in training_records]
     testing  = [r.jumlah_penduduk for r in testing_records]
 
     try:
-        hasil_arima = prediksi_arima(training, testing, n_forecast=0)
-        hasil_des   = prediksi_des(training, testing, n_forecast=0)
+        hasil_arima = prediksi_arima(training, testing, n_forecast=1)
+        hasil_des   = prediksi_des(training, testing, n_forecast=1)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
@@ -412,20 +421,18 @@ def evaluasi_semua_model():
     hasil = []
 
     for kec in semua_kecamatan:
-        training_records = DataPenduduk.query.filter_by(kecamatan_id=kec.id, jenis_data='training')\
-            .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
-        testing_records = DataPenduduk.query.filter_by(kecamatan_id=kec.id, jenis_data='testing')\
-            .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
-
-        if not training_records or not testing_records:
+        records = DataPenduduk.query.filter_by(kecamatan_id=kec.id).all()
+        try:
+            training_records, testing_records = split_data(records)
+        except ValueError:
             continue
 
         training = [r.jumlah_penduduk for r in training_records]
         testing  = [r.jumlah_penduduk for r in testing_records]
 
         try:
-            hasil_arima = prediksi_arima(training, testing, n_forecast=0)
-            hasil_des   = prediksi_des(training, testing, n_forecast=0)
+            hasil_arima = prediksi_arima(training, testing, n_forecast=1)
+            hasil_des   = prediksi_des(training, testing, n_forecast=1)
         except Exception:
             continue
 
@@ -466,12 +473,13 @@ def unduh_data_csv():
         query = query.filter(DataPenduduk.kecamatan_id == kecamatan_id)
 
     rows = query.all()
+    labels = label_jenis_data([dp for dp, _ in rows])
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(['ID', 'Kecamatan', 'Semester', 'Tahun', 'Jumlah Penduduk', 'Jenis Data'])
     for dp, kec in rows:
         writer.writerow([dp.id, kec.nama_kecamatan, dp.semester, dp.tahun,
-                         dp.jumlah_penduduk, dp.jenis_data])
+                         dp.jumlah_penduduk, labels.get(dp.id, 'training')])
 
     output.seek(0)
     response = make_response(output.getvalue().encode('utf-8-sig'))
@@ -495,12 +503,10 @@ def unduh_prediksi_csv():
     writer.writerow(['Kecamatan', 'Metode', 'Periode', 'Jumlah Prediksi', 'MAPE', 'Terbaik'])
 
     for kec in semua_kecamatan:
-        training_records = DataPenduduk.query.filter_by(kecamatan_id=kec.id, jenis_data='training')\
-            .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
-        testing_records = DataPenduduk.query.filter_by(kecamatan_id=kec.id, jenis_data='testing')\
-            .order_by(DataPenduduk.tahun, DataPenduduk.semester).all()
-
-        if not training_records or not testing_records:
+        records = DataPenduduk.query.filter_by(kecamatan_id=kec.id).all()
+        try:
+            training_records, testing_records = split_data(records)
+        except ValueError:
             continue
 
         training = [r.jumlah_penduduk for r in training_records]
@@ -585,6 +591,7 @@ def import_data_csv():
     kec_list = Kecamatan.query.all()
     kec_by_name = {k.nama_kecamatan.strip().lower(): k.id for k in kec_list}
     kec_by_id = {str(k.id): k.id for k in kec_list}
+    kec_name_by_id = {k.id: k.nama_kecamatan for k in kec_list}
 
     ditambahkan = 0
     diperbarui = 0
@@ -627,25 +634,21 @@ def import_data_csv():
             gagal.append(f'Baris {idx}: Jumlah Penduduk harus angka > 0')
             continue
 
-        jenis_data = (norm.get('jenis data') or norm.get('jenis_data') or 'testing').lower()
-        if jenis_data not in ('training', 'testing'):
-            gagal.append(f'Baris {idx}: Jenis Data harus training atau testing')
-            continue
-
         existing = DataPenduduk.query.filter_by(
             kecamatan_id=kec_id, semester=semester, tahun=tahun
         ).first()
         if existing:
             existing.jumlah_penduduk = jumlah_penduduk
-            existing.jenis_data = jenis_data
             diperbarui += 1
         else:
             db.session.add(DataPenduduk(
                 kecamatan_id=kec_id,
+                nama_kecamatan=kec_name_by_id.get(kec_id),
+                periode=f"sem{semester}-{tahun}",
                 semester=semester,
                 tahun=tahun,
                 jumlah_penduduk=jumlah_penduduk,
-                jenis_data=jenis_data,
+                jenis_data='testing',
             ))
             ditambahkan += 1
 

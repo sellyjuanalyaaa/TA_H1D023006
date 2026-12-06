@@ -253,7 +253,7 @@ function TabDataPenduduk({ kecamatanList }) {
   useEffect(() => { load(); }, [filterKec, filterJenis]);
 
   const openTambah = () => {
-    setForm({ kecamatan_id: '', semester: 1, tahun: new Date().getFullYear(), jumlah_penduduk: '', jenis_data: 'testing' });
+    setForm({ kecamatan_id: '', semester: 1, tahun: new Date().getFullYear(), jumlah_penduduk: '' });
     setModal('tambah');
   };
   const openEdit = (row) => {
@@ -444,12 +444,9 @@ function TabDataPenduduk({ kecamatanList }) {
           <FormField label="Jumlah Penduduk">
             <input className={inputClass} type="number" value={form.jumlah_penduduk} onChange={e => setForm(p => ({ ...p, jumlah_penduduk: e.target.value }))} />
           </FormField>
-          <FormField label="Jenis Data">
-            <select className={inputClass} value={form.jenis_data} onChange={e => setForm(p => ({ ...p, jenis_data: e.target.value }))}>
-              <option value="testing">Testing (data terbaru/evaluasi)</option>
-              <option value="training">Training (data historis/model)</option>
-            </select>
-          </FormField>
+          <p className="text-xs text-slate-600 mt-1">
+            Label <strong>training/testing</strong> ditentukan otomatis oleh sistem (4 periode terakhir per kecamatan = testing).
+          </p>
           <div className="flex justify-end gap-2.5 mt-6">
             <button className={btnSecondaryClass} onClick={() => setModal(null)}>Batal</button>
             <button className={btnPrimaryClass} onClick={simpan}>Simpan</button>
@@ -481,8 +478,7 @@ function TabDataPenduduk({ kecamatanList }) {
                 </button>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Kolom wajib: <strong>Kecamatan, Semester, Tahun, Jumlah Penduduk, Jenis Data</strong>{' '}
-                (<code>training</code> atau <code>testing</code>). Mendukung pemisah koma (<code>,</code>) maupun titik koma (<code>;</code>) dari Excel. Data dengan kecamatan, semester, dan tahun yang sama akan diperbarui otomatis.
+                Kolom wajib: <strong>Kecamatan, Semester, Tahun, Jumlah Penduduk</strong> (kolom <code>Jenis Data</code> opsional dan diabaikan karena ditentukan otomatis oleh sistem). Mendukung pemisah koma (<code>,</code>) maupun titik koma (<code>;</code>) dari Excel. Data dengan kecamatan, semester, dan tahun yang sama akan diperbarui otomatis.
               </p>
             </div>
 
