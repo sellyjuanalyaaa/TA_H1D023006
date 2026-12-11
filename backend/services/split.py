@@ -5,19 +5,19 @@ Aturan:
 - Urutkan data per kecamatan berdasarkan (tahun, semester) naik.
 - Tidak boleh ada periode (tahun, semester) ganda dalam satu kecamatan.
 - N_TEST periode terakhir adalah testing; semua periode sebelumnya adalah training.
-- Minimal N_TEST + MIN_TRAINING (12) periode agar model dapat dilatih dan dievaluasi.
+- Minimal N_TEST + MIN_TRAINING (14) periode agar model dapat dilatih dan dievaluasi (10 latih awal + 4 uji).
 """
 from collections import defaultdict
 
 N_TEST = 4
-MIN_TRAINING = 8
+MIN_TRAINING = 10
 
 
 def split_data(records, n_test=N_TEST):
     """
     Menerima list DataPenduduk sembarang urutan untuk satu kecamatan.
     Mengurutkan berdasarkan (tahun, semester) naik, memvalidasi tidak ada periode ganda
-    dan jumlah periode minimal n_test + 8, lalu mengembalikan (training_records, testing_records).
+    dan jumlah periode minimal n_test + MIN_TRAINING (14), lalu mengembalikan (training_records, testing_records).
     """
     if not records:
         raise ValueError(

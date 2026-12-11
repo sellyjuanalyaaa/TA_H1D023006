@@ -453,35 +453,52 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
             role="img"
             aria-label={`Grafik data sebenarnya dan prediksi 6 semester ke depan untuk Kecamatan ${kec.nama_kecamatan}.`}
           >
+            <p className="text-xs font-bold text-slate-800 mb-2">
+              Tren Jumlah Penduduk &amp; Prediksi 6 Semester — Kec. {kec.nama_kecamatan}
+            </p>
             {combinedChartData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={260}>
-                <LineChart data={combinedChartData} margin={{ top: 5, right: 16, left: 6, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="periode" tick={{ fontSize: 12 }} />
-                  <YAxis tickFormatter={(v) => (v ? v.toLocaleString('id-ID') : '')} tick={{ fontSize: 12 }} />
-                  <Tooltip formatter={(v) => (v ? v.toLocaleString('id-ID') + ' jiwa' : '-')} />
-                  <Legend />
-                  <Line
-                    type="monotone"
-                    dataKey="aktual"
-                    stroke="#046161"
-                    strokeWidth={2.5}
-                    dot={{ r: 2.5 }}
-                    name="Data sebenarnya"
-                    connectNulls={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="prediksi"
-                    stroke="#059669"
-                    strokeWidth={2.5}
-                    strokeDasharray="6 4"
-                    dot={{ r: 3 }}
-                    name="Prediksi ke depan"
-                    connectNulls={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+              <>
+                <ResponsiveContainer width="100%" height={275}>
+                  <LineChart data={combinedChartData} margin={{ top: 8, right: 16, left: 18, bottom: 26 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis
+                      dataKey="periode"
+                      tick={{ fontSize: 11 }}
+                      label={{ value: 'Periode (tahun-semester)', position: 'insideBottom', offset: -16, fontSize: 11, fill: '#475569' }}
+                    />
+                    <YAxis
+                      tickFormatter={(v) => (v ? v.toLocaleString('id-ID') : '')}
+                      tick={{ fontSize: 11 }}
+                      width={70}
+                      label={{ value: 'Jumlah penduduk (jiwa)', angle: -90, position: 'insideLeft', offset: -8, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
+                    />
+                    <Tooltip formatter={(v) => (v ? v.toLocaleString('id-ID') + ' jiwa' : '-')} />
+                    <Legend verticalAlign="top" height={28} />
+                    <Line
+                      type="monotone"
+                      dataKey="aktual"
+                      stroke="#046161"
+                      strokeWidth={2.5}
+                      dot={{ r: 2.5 }}
+                      name="Data sebenarnya"
+                      connectNulls={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="prediksi"
+                      stroke="#059669"
+                      strokeWidth={2.5}
+                      strokeDasharray="6 4"
+                      dot={{ r: 3 }}
+                      name="Prediksi ke depan"
+                      connectNulls={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+                <p className="text-[11px] text-slate-600 mt-1.5">
+                  Sumbu X menunjukkan periode (tahun-semester); sumbu Y menunjukkan jumlah penduduk (jiwa).
+                </p>
+              </>
             ) : (
               <div className="h-[260px] flex items-center justify-center text-xs text-slate-600">
                 Data history belum tersedia.

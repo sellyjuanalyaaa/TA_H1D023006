@@ -4,6 +4,12 @@ import {
   urlUnduhPrediksiCSV,
   urlTemplateDataCSV,
   importDataPendudukCSV,
+  evaluasiModel,
+  evaluasiSemuaModel,
+  hitungUlangEvaluasiCV,
+  getStatusEvaluasiCV,
+  getAnalisisOutlier,
+  getAnalisisAdf,
 } from '../api/adminApi';
 import {
   Lock,
@@ -24,6 +30,8 @@ import {
   Download,
   Upload,
   FileSpreadsheet,
+  RefreshCw,
+  BarChart3,
 } from 'lucide-react';
 
 const API = 'http://localhost:5000/api';
@@ -323,7 +331,12 @@ function TabDataPenduduk({ kecamatanList }) {
     setImportResult(null);
     try {
       const res = await importDataPendudukCSV(importFile);
-      setImportResult({ type: 'success', msg: res.message, gagal: res.gagal || [] });
+      setImportResult({
+        type: 'success',
+        msg: res.message,
+        gagal: res.gagal || [],
+        peringatan: res.peringatan || [],
+      });
       setAlert({ type: 'success', msg: res.message });
       setImportFile(null);
       load();
@@ -445,7 +458,7 @@ function TabDataPenduduk({ kecamatanList }) {
             <input className={inputClass} type="number" value={form.jumlah_penduduk} onChange={e => setForm(p => ({ ...p, jumlah_penduduk: e.target.value }))} />
           </FormField>
           <p className="text-xs text-slate-600 mt-1">
-            Label <strong>training/testing</strong> ditentukan otomatis oleh sistem (4 periode terakhir per kecamatan = testing).
+            Label <strong>training/testing</strong> ditentukan otomatis oleh sistem (4 periode terakhir per kecamatan = testing; mewakili fold terakhir pada Time Series Cross-Validation).
           </p>
           <div className="flex justify-end gap-2.5 mt-6">
             <button className={btnSecondaryClass} onClick={() => setModal(null)}>Batal</button>
@@ -503,6 +516,16 @@ function TabDataPenduduk({ kecamatanList }) {
                 }`}
               >
                 <div className="font-bold">{importResult.msg}</div>
+                {importResult.peringatan && importResult.peringatan.length > 0 && (
+                  <div className="rounded-lg bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 space-y-0.5 text-[11px]">
+                    <div className="font-bold">Peringatan kualitas data:</div>
+                    <ul className="list-disc pl-4 space-y-0.5">
+                      {importResult.peringatan.map((p, idx) => (
+                        <li key={idx}>{p}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {importResult.gagal && importResult.gagal.length > 0 && (
                   <ul className="list-disc pl-4 space-y-0.5 text-[11px] max-h-28 overflow-y-auto">
                     {importResult.gagal.map((g, idx) => (
@@ -1130,6 +1153,636 @@ function TabPekerjaan() {
 }
 
 
+function BoxplotOutlierChart({ items }) {
+  if (!items || items.length === 0) return null;
+  const allVals = [];
+  items.forEach(it => {
+    allVals.push(it.whisker_low, it.whisker_high, it.q1, it.q3);
+    (it.outliers || []).forEach(o => allVals.push(o.nilai));
+  });
+  const minVal = Math.min(...allVals);
+  const maxVal = Math.max(...allVals);
+  const pad = Math.max((maxVal - minVal) * 0.08, 100);
+  const yMin = minVal - pad;
+  const yMax = maxVal + pad;
+
+  const width = 960;
+  const height = 360;
+  const margin = { top: 20, right: 20, bottom: 105, left: 78 };
+  const plotW = width - margin.left - margin.right;
+  const plotH = height - margin.top - margin.bottom;
+
+  const yScale = (v) => margin.top + ((yMax - v) / (yMax - yMin)) * plotH;
+  const stepX = plotW / items.length;
+  const boxW = Math.min(18, stepX * 0.55);
+
+  const yTicks = Array.from({ length: 6 }, (_, i) => yMin + ((yMax - yMin) * i) / 5);
+
+  return (
+    <div className="rounded-xl border border-[#046161]/20 bg-[#FAFCFC] p-4 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-extrabold text-slate-900">
+          Boxplot Selisih Penduduk Antar Semester per Kecamatan (Aturan IQR 1,5x)
+        </h3>
+        <div className="flex items-center gap-3 text-[11px] text-slate-600">
+          <span className="inline-flex items-center gap-1">
+            <span className="w-3 h-2.5 bg-[#046161]/30 border border-[#046161] inline-block" /> Kotak Q1–Q3
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2.5 h-2.5 rounded-full bg-red-600 inline-block" /> Titik merah = Outlier
+          </span>
+        </div>
+      </div>
+
+      <div
+        className="overflow-x-auto"
+        role="img"
+        aria-label="Boxplot selisih penduduk antar semester untuk 24 kecamatan Kabupaten Cilacap dengan titik merah menandai outlier berdasarkan aturan IQR 1,5x."
+      >
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full min-w-[760px] h-auto">
+          {/* Grid horizontal & Y ticks */}
+          {yTicks.map((t, idx) => {
+            const y = yScale(t);
+            return (
+              <g key={idx}>
+                <line x1={margin.left} x2={width - margin.right} y1={y} y2={y} stroke="#e2e8f0" strokeDasharray="3 3" />
+                <text x={margin.left - 8} y={y + 3.5} textAnchor="end" fontSize="10" fill="#475569">
+                  {Math.round(t).toLocaleString('id-ID')}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Garis y=0 jika masuk rentang */}
+          {yMin < 0 && yMax > 0 && (
+            <line x1={margin.left} x2={width - margin.right} y1={yScale(0)} y2={yScale(0)} stroke="#94a3b8" strokeWidth="1" />
+          )}
+
+          {/* Axis Y & X */}
+          <line x1={margin.left} x2={margin.left} y1={margin.top} y2={height - margin.bottom} stroke="#64748b" />
+          <line x1={margin.left} x2={width - margin.right} y1={height - margin.bottom} y2={height - margin.bottom} stroke="#64748b" />
+
+          {/* Label sumbu Y */}
+          <text
+            x={16}
+            y={margin.top + plotH / 2}
+            transform={`rotate(-90, 16, ${margin.top + plotH / 2})`}
+            textAnchor="middle"
+            fontSize="11"
+            fontWeight="700"
+            fill="#334155"
+          >
+            Selisih penduduk antar semester (jiwa)
+          </text>
+
+          {/* Label sumbu X */}
+          <text
+            x={margin.left + plotW / 2}
+            y={height - 8}
+            textAnchor="middle"
+            fontSize="11"
+            fontWeight="700"
+            fill="#334155"
+          >
+            Kecamatan
+          </text>
+
+          {/* Boxplot per kecamatan */}
+          {items.map((it, idx) => {
+            const cx = margin.left + stepX * idx + stepX / 2;
+            const yQ1 = yScale(it.q1);
+            const yQ3 = yScale(it.q3);
+            const yMed = yScale(it.median);
+            const yWLow = yScale(it.whisker_low);
+            const yWHigh = yScale(it.whisker_high);
+            const boxTop = Math.min(yQ1, yQ3);
+            const boxH = Math.max(2, Math.abs(yQ1 - yQ3));
+
+            return (
+              <g key={it.kecamatan_id}>
+                {/* Whisker line */}
+                <line x1={cx} x2={cx} y1={yWHigh} y2={yWLow} stroke="#046161" strokeWidth="1.3" />
+                <line x1={cx - boxW * 0.35} x2={cx + boxW * 0.35} y1={yWHigh} y2={yWHigh} stroke="#046161" strokeWidth="1.3" />
+                <line x1={cx - boxW * 0.35} x2={cx + boxW * 0.35} y1={yWLow} y2={yWLow} stroke="#046161" strokeWidth="1.3" />
+
+                {/* Box Q1-Q3 */}
+                <rect
+                  x={cx - boxW / 2}
+                  y={boxTop}
+                  width={boxW}
+                  height={boxH}
+                  fill="#046161"
+                  fillOpacity="0.24"
+                  stroke="#046161"
+                  strokeWidth="1.4"
+                  rx="2"
+                />
+
+                {/* Median */}
+                <line x1={cx - boxW / 2} x2={cx + boxW / 2} y1={yMed} y2={yMed} stroke="#0f172a" strokeWidth="2" />
+
+                {/* Titik merah outlier */}
+                {(it.outliers || []).map((o, oi) => (
+                  <circle key={oi} cx={cx} cy={yScale(o.nilai)} r="3.6" fill="#dc2626" stroke="#ffffff" strokeWidth="1">
+                    <title>{`${it.kecamatan} (${o.periode}): ${o.nilai > 0 ? '+' : ''}${o.nilai.toLocaleString('id-ID')} jiwa`}</title>
+                  </circle>
+                ))}
+
+                {/* Label kecamatan */}
+                <text
+                  x={cx}
+                  y={height - margin.bottom + 10}
+                  transform={`rotate(-48, ${cx}, ${height - margin.bottom + 10})`}
+                  textAnchor="end"
+                  fontSize="9.5"
+                  fill="#334155"
+                >
+                  {it.kecamatan}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      <p className="text-[11px] text-slate-600">
+        Sumbu X menunjukkan nama 24 kecamatan di Kabupaten Cilacap; sumbu Y menunjukkan selisih jumlah penduduk antar semester (jiwa). Titik merah menandai nilai outlier di luar batas Q1 - 1,5xIQR hingga Q3 + 1,5xIQR (data hanya ditandai, tidak dihapus).
+      </p>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TAB 6: EVALUASI MODEL (TIME SERIES CROSS-VALIDATION), ADF, & OUTLIER
+// ═══════════════════════════════════════════════════════════════════════════════
+function TabEvaluasiCV() {
+  const [subTab, setSubTab] = useState('cv');
+  const [rows, setRows] = useState([]);
+  const [meta, setMeta] = useState({ total: 0, terhitung: 0, belum_dihitung_total: 0 });
+  const [loading, setLoading] = useState(true);
+  const [jobStatus, setJobStatus] = useState(null);
+  const [starting, setStarting] = useState(false);
+  const [alert, setAlert] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+
+  const [adfData, setAdfData] = useState(null);
+  const [loadingAdf, setLoadingAdf] = useState(false);
+  const [outlierData, setOutlierData] = useState(null);
+  const [loadingOutlier, setLoadingOutlier] = useState(false);
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const res = await evaluasiSemuaModel();
+      setRows(res.data || []);
+      setMeta({
+        total: res.total || 0,
+        terhitung: res.terhitung || 0,
+        belum_dihitung_total: res.belum_dihitung_total || 0,
+      });
+    } catch (e) {
+      setAlert({ type: 'error', msg: e.message || 'Gagal memuat evaluasi CV' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadStatus = async () => {
+    try {
+      const res = await getStatusEvaluasiCV();
+      setJobStatus(res.status || null);
+      return res.status || null;
+    } catch {
+      return null;
+    }
+  };
+
+  const loadAdf = async () => {
+    setLoadingAdf(true);
+    try {
+      const res = await getAnalisisAdf();
+      setAdfData(res);
+    } catch (e) {
+      setAlert({ type: 'error', msg: e.message || 'Gagal memuat uji ADF' });
+    } finally {
+      setLoadingAdf(false);
+    }
+  };
+
+  const loadOutlier = async () => {
+    setLoadingOutlier(true);
+    try {
+      const res = await getAnalisisOutlier();
+      setOutlierData(res);
+    } catch (e) {
+      setAlert({ type: 'error', msg: e.message || 'Gagal memuat analisis outlier' });
+    } finally {
+      setLoadingOutlier(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+    loadStatus();
+  }, []);
+
+  useEffect(() => {
+    if (subTab === 'adf' && !adfData && !loadingAdf) loadAdf();
+    if (subTab === 'outlier' && !outlierData && !loadingOutlier) loadOutlier();
+  }, [subTab]);
+
+  useEffect(() => {
+    if (!jobStatus?.running) return undefined;
+    const id = setInterval(async () => {
+      const st = await loadStatus();
+      if (st && !st.running) {
+        loadData();
+      }
+    }, 2500);
+    return () => clearInterval(id);
+  }, [jobStatus?.running]);
+
+  const handleHitungUlang = async (kecamatanId = null) => {
+    setStarting(true);
+    setAlert(null);
+    try {
+      const res = await hitungUlangEvaluasiCV(kecamatanId);
+      setJobStatus(res.status || null);
+      setAlert({ type: 'success', msg: res.message || 'Hitung ulang evaluasi CV dimulai.' });
+    } catch (e) {
+      setAlert({ type: 'error', msg: e.message || 'Gagal memulai hitung ulang evaluasi.' });
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const openDetail = async (kecamatanId) => {
+    setLoadingDetail(true);
+    setDetail({ loading: true });
+    try {
+      const res = await evaluasiModel(kecamatanId);
+      setDetail(res);
+      loadData();
+    } catch (e) {
+      setDetail(null);
+      setAlert({ type: 'error', msg: e.message || 'Gagal memuat detail fold evaluasi.' });
+    } finally {
+      setLoadingDetail(false);
+    }
+  };
+
+  const cachedRows = rows.filter(r => !r.belum_dihitung && r.evaluasi);
+  const avgArima = cachedRows.length
+    ? (cachedRows.reduce((s, r) => s + r.evaluasi.ARIMA.MAPE, 0) / cachedRows.length).toFixed(4)
+    : null;
+  const avgDes = cachedRows.length
+    ? (cachedRows.reduce((s, r) => s + r.evaluasi.DES.MAPE, 0) / cachedRows.length).toFixed(4)
+    : null;
+
+  return (
+    <div className="space-y-5">
+      <Alert {...(alert || {})} onClose={() => setAlert(null)} />
+
+      {/* Sub-tab Evaluasi & Analisis (KF-A-11 & KF-A-12) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div className="inline-flex gap-1.5 bg-slate-100 p-1 rounded-xl">
+          {[
+            { key: 'cv', label: 'MAPE per Fold (tsCV)' },
+            { key: 'adf', label: 'Uji Stasioneritas (ADF)' },
+            { key: 'outlier', label: 'Outlier (IQR 1,5x) & Boxplot' },
+          ].map(st => (
+            <button
+              key={st.key}
+              type="button"
+              onClick={() => setSubTab(st.key)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                subTab === st.key
+                  ? 'bg-[#046161] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-[#046161]'
+              }`}
+            >
+              {st.label}
+            </button>
+          ))}
+        </div>
+
+        {subTab === 'cv' && (
+          <button
+            type="button"
+            onClick={() => handleHitungUlang(null)}
+            disabled={starting || jobStatus?.running}
+            className="inline-flex items-center gap-1.5 bg-[#046161] hover:bg-[#034A4A] disabled:opacity-50 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-xs transition"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${(starting || jobStatus?.running) ? 'animate-spin' : ''}`} />
+            {jobStatus?.running
+              ? `Menghitung (${jobStatus.selesai}/${jobStatus.total})...`
+              : 'Hitung ulang evaluasi'}
+          </button>
+        )}
+      </div>
+
+      {/* SUB-TAB 1: MAPE PER FOLD & RATA-RATA tsCV */}
+      {subTab === 'cv' && (
+        <div className="space-y-4">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-800">
+              Evaluasi Model — Time Series Cross-Validation (Expanding Window)
+            </h2>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Horizon uji H = 4 semester, data latih awal 10 periode (model final untuk prediksi ke depan tetap dilatih pada seluruh data dengan n_forecast = 6). Tersedia di cache:{' '}
+              <strong>{meta.terhitung}/{meta.total}</strong> kecamatan
+              {meta.belum_dihitung_total > 0 && ` (${meta.belum_dihitung_total} belum dihitung)`}.
+              {avgArima && avgDes && (
+                <>
+                  {' '}Rata-rata MAPE tsCV: <strong>ARIMA {avgArima}%</strong> | <strong>DES {avgDes}%</strong>.
+                </>
+              )}
+            </p>
+          </div>
+
+          {jobStatus?.running && (
+            <div className="px-4 py-3 rounded-xl border border-teal-200 bg-teal-50 text-teal-900 text-xs flex flex-wrap items-center justify-between gap-2">
+              <span>
+                Sedang memproses <strong>{jobStatus.sedang_diproses || '...'}</strong> ({jobStatus.selesai}/{jobStatus.total} selesai)
+              </span>
+              <span className="font-bold">
+                {jobStatus.total > 0 ? Math.round((jobStatus.selesai / jobStatus.total) * 100) : 0}%
+              </span>
+            </div>
+          )}
+
+          {loading ? (
+            <div className="flex items-center justify-center py-12 text-slate-400 gap-2 text-sm">
+              <Loader2 className="w-5 h-5 animate-spin text-[#046161]" /> Memuat hasil evaluasi tsCV...
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-[#046161]/15">
+              <table className="w-full text-xs border-collapse tabular-nums">
+                <thead>
+                  <tr className="bg-[#046161]/8 text-[#046161]">
+                    <th className="px-3 py-2.5 text-left font-extrabold uppercase">Kecamatan</th>
+                    <th className="px-3 py-2.5 text-left font-extrabold uppercase">Status / Fold</th>
+                    <th className="px-3 py-2.5 text-left font-extrabold uppercase">MAPE ARIMA per Fold (%)</th>
+                    <th className="px-3 py-2.5 text-right font-extrabold uppercase">Rata2 ARIMA</th>
+                    <th className="px-3 py-2.5 text-left font-extrabold uppercase">MAPE DES per Fold (%)</th>
+                    <th className="px-3 py-2.5 text-right font-extrabold uppercase">Rata2 DES</th>
+                    <th className="px-3 py-2.5 text-center font-extrabold uppercase">Terbaik</th>
+                    <th className="px-3 py-2.5 text-left font-extrabold uppercase">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {rows.map(row => (
+                    <tr key={row.kecamatan_id} className="hover:bg-[#046161]/[0.03] transition">
+                      <td className="px-3 py-2 font-semibold text-slate-800 whitespace-nowrap">{row.nama_kecamatan}</td>
+                      <td className="px-3 py-2 text-slate-600 whitespace-nowrap">
+                        {row.belum_dihitung ? (
+                          <Badge color="gray">Belum dihitung</Badge>
+                        ) : (
+                          <span>{row.jumlah_fold} fold</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-slate-600 whitespace-nowrap">
+                        {row.belum_dihitung
+                          ? '-'
+                          : (row.per_fold || []).map(f => `${f.ARIMA.MAPE}`).join(' | ')}
+                      </td>
+                      <td className="px-3 py-2 text-right font-bold text-[#046161]">
+                        {row.belum_dihitung ? '-' : `${row.evaluasi.ARIMA.MAPE}%`}
+                      </td>
+                      <td className="px-3 py-2 text-slate-600 whitespace-nowrap">
+                        {row.belum_dihitung
+                          ? '-'
+                          : (row.per_fold || []).map(f => `${f.DES.MAPE}`).join(' | ')}
+                      </td>
+                      <td className="px-3 py-2 text-right font-bold text-slate-800">
+                        {row.belum_dihitung ? '-' : `${row.evaluasi.DES.MAPE}%`}
+                      </td>
+                      <td className="px-3 py-2 text-center">
+                        {row.belum_dihitung ? (
+                          <span className="text-slate-400">-</span>
+                        ) : (
+                          <Badge color={row.model_terbaik === 'ARIMA' ? 'blue' : 'green'}>
+                            {row.model_terbaik}
+                          </Badge>
+                        )}
+                      </td>
+                      <td className="px-3 py-2">
+                        <button
+                          type="button"
+                          onClick={() => openDetail(row.kecamatan_id)}
+                          className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap"
+                        >
+                          {row.belum_dihitung ? 'Hitung' : 'Detail Fold'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* SUB-TAB 2: UJI ADF (d=0 & d=1) */}
+      {subTab === 'adf' && (
+        <div className="space-y-4">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-800">
+              Uji Stasioneritas Augmented Dickey-Fuller (ADF) — d=0 dan d=1
+            </h2>
+            <p className="text-xs text-slate-600 mt-0.5">
+              {adfData?.catatan || 'Parameter differencing d=1 dikunci pada model ARIMA; kecamatan yang pada d=1 masih berstatus "Tidak" tetap dimodelkan.'}
+              {adfData && (
+                <>
+                  {' '}Stasioner (p ≤ 0,05): <strong>d=0: {adfData.stasioner_d0_total}/{adfData.total}</strong> |{' '}
+                  <strong>d=1: {adfData.stasioner_d1_total}/{adfData.total}</strong> kecamatan.
+                </>
+              )}
+            </p>
+          </div>
+
+          {loadingAdf ? (
+            <div className="flex items-center justify-center py-12 text-slate-400 gap-2 text-sm">
+              <Loader2 className="w-5 h-5 animate-spin text-[#046161]" /> Menjalankan uji ADF 24 kecamatan...
+            </div>
+          ) : adfData ? (
+            <div className="overflow-x-auto rounded-xl border border-[#046161]/15">
+              <table className="w-full text-xs sm:text-sm border-collapse tabular-nums">
+                <thead>
+                  <tr className="bg-[#046161]/8 text-[#046161]">
+                    <th className="px-3.5 py-2.5 text-left font-extrabold uppercase text-xs">Kecamatan</th>
+                    <th className="px-3.5 py-2.5 text-right font-extrabold uppercase text-xs">Statistik ADF (d=0)</th>
+                    <th className="px-3.5 py-2.5 text-right font-extrabold uppercase text-xs">p-value (d=0)</th>
+                    <th className="px-3.5 py-2.5 text-center font-extrabold uppercase text-xs">Stasioner d=0</th>
+                    <th className="px-3.5 py-2.5 text-right font-extrabold uppercase text-xs">Statistik ADF (d=1)</th>
+                    <th className="px-3.5 py-2.5 text-right font-extrabold uppercase text-xs">p-value (d=1)</th>
+                    <th className="px-3.5 py-2.5 text-center font-extrabold uppercase text-xs">Stasioner d=1</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {adfData.data.map(row => (
+                    <tr key={row.kecamatan_id} className="hover:bg-[#046161]/[0.03]">
+                      <td className="px-3.5 py-2 font-semibold text-slate-800">{row.nama_kecamatan}</td>
+                      <td className="px-3.5 py-2 text-right text-slate-700">{row.statistik_d0.toFixed(4)}</td>
+                      <td className="px-3.5 py-2 text-right text-slate-700">{row.pvalue_d0.toFixed(4)}</td>
+                      <td className="px-3.5 py-2 text-center">
+                        <Badge color={row.stasioner_d0 ? 'green' : 'gray'}>{row.stasioner_d0 ? 'Ya' : 'Tidak'}</Badge>
+                      </td>
+                      <td className="px-3.5 py-2 text-right text-slate-700">{row.statistik_d1.toFixed(4)}</td>
+                      <td className="px-3.5 py-2 text-right font-bold text-slate-900">{row.pvalue_d1.toFixed(4)}</td>
+                      <td className="px-3.5 py-2 text-center">
+                        <Badge color={row.stasioner_d1 ? 'green' : 'red'}>{row.stasioner_d1 ? 'Ya' : 'Tidak'}</Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      {/* SUB-TAB 3: DETEKSI OUTLIER (IQR 1,5x) & BOXPLOT */}
+      {subTab === 'outlier' && (
+        <div className="space-y-5">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-800">
+              Deteksi Outlier (Aturan IQR 1,5x) — Selisih Antar Semester &amp; Level
+            </h2>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Batas bawah = Q1 - 1,5×IQR, batas atas = Q3 + 1,5×IQR. Outlier hanya ditandai untuk analisis kualitas data dan <strong>tidak dihapus</strong> dari pemodelan.
+            </p>
+          </div>
+
+          {loadingOutlier ? (
+            <div className="flex items-center justify-center py-12 text-slate-400 gap-2 text-sm">
+              <Loader2 className="w-5 h-5 animate-spin text-[#046161]" /> Mendeteksi outlier IQR...
+            </div>
+          ) : outlierData ? (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs tabular-nums">
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+                  <div className="text-amber-800 font-semibold">Outlier Selisih Deret Total</div>
+                  <div className="text-xl font-extrabold text-amber-950 mt-0.5">{outlierData.ringkasan.total_selisih} titik</div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200">
+                  <div className="text-red-800 font-semibold">Outlier Selisih per Kecamatan</div>
+                  <div className="text-xl font-extrabold text-red-950 mt-0.5">
+                    {outlierData.ringkasan.kecamatan_selisih} titik ({outlierData.ringkasan.jumlah_kecamatan_selisih} kec.)
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-slate-100 border border-slate-200">
+                  <div className="text-slate-700 font-semibold">Outlier Level Jumlah Penduduk</div>
+                  <div className="text-xl font-extrabold text-slate-900 mt-0.5">{outlierData.ringkasan.kecamatan_level} titik</div>
+                </div>
+              </div>
+
+              <BoxplotOutlierChart items={outlierData.boxplot_per_kecamatan} />
+
+              <div className="overflow-x-auto rounded-xl border border-[#046161]/15">
+                <table className="w-full text-xs sm:text-sm border-collapse tabular-nums">
+                  <thead>
+                    <tr className="bg-[#046161]/8 text-[#046161]">
+                      {['Kecamatan', 'Periode', 'Jenis', 'Nilai (jiwa)', 'Batas Bawah', 'Batas Atas'].map(h => (
+                        <th key={h} className="px-3.5 py-2.5 text-left font-extrabold uppercase text-xs">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {outlierData.outliers.map((o, idx) => (
+                      <tr key={`${o.kecamatan}-${o.periode}-${o.jenis}-${idx}`} className="hover:bg-[#046161]/[0.03]">
+                        <td className="px-3.5 py-2 font-semibold text-slate-800">{o.kecamatan}</td>
+                        <td className="px-3.5 py-2 text-slate-700">{o.periode}</td>
+                        <td className="px-3.5 py-2">
+                          <Badge color={o.jenis === 'level' ? 'blue' : 'red'}>
+                            {o.jenis === 'selisih_total' ? 'Selisih Total' : o.jenis === 'selisih' ? 'Selisih' : 'Level'}
+                          </Badge>
+                        </td>
+                        <td className="px-3.5 py-2 font-bold text-slate-900">
+                          {o.jenis !== 'level' && o.nilai > 0 ? '+' : ''}{o.nilai.toLocaleString('id-ID')}
+                        </td>
+                        <td className="px-3.5 py-2 text-slate-600">{o.batas_bawah.toLocaleString('id-ID')}</td>
+                        <td className="px-3.5 py-2 text-slate-600">{o.batas_atas.toLocaleString('id-ID')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : null}
+        </div>
+      )}
+
+      {detail && (
+        <Modal
+          title={detail.loading ? 'Memuat Evaluasi CV...' : `Detail Time Series Cross-Validation (${detail.jumlah_fold} fold) — ${detail.kecamatan}`}
+          onClose={() => !loadingDetail && setDetail(null)}
+        >
+          {detail.loading ? (
+            <div className="flex items-center justify-center py-8 text-slate-500 gap-2 text-sm">
+              <Loader2 className="w-5 h-5 animate-spin text-[#046161]" /> Menghitung evaluasi CV...
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="text-xs text-slate-600">
+                Jumlah data: <strong>{detail.jumlah_data} periode</strong> |{' '}
+                Evaluasi: <strong>Time Series Cross-Validation ({detail.jumlah_fold} fold)</strong> |{' '}
+                Model terbaik: <strong>{detail.model_terbaik}</strong>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="font-bold text-slate-800 mb-1">Rata-rata ARIMA</div>
+                  <div>MAPE: <strong>{detail.evaluasi.ARIMA.MAPE}%</strong></div>
+                  <div>MAE: {detail.evaluasi.ARIMA.MAE} | RMSE: {detail.evaluasi.ARIMA.RMSE}</div>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="font-bold text-slate-800 mb-1">Rata-rata DES</div>
+                  <div>MAPE: <strong>{detail.evaluasi.DES.MAPE}%</strong></div>
+                  <div>MAE: {detail.evaluasi.DES.MAE} | RMSE: {detail.evaluasi.DES.RMSE}</div>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-xl border border-slate-200">
+                <table className="w-full text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-100 text-slate-700">
+                      <th className="px-2.5 py-2 text-left">Fold</th>
+                      <th className="px-2.5 py-2 text-left">Latih</th>
+                      <th className="px-2.5 py-2 text-left">Orde ARIMA</th>
+                      <th className="px-2.5 py-2 text-left">MAPE ARIMA</th>
+                      <th className="px-2.5 py-2 text-left">DES (α, β)</th>
+                      <th className="px-2.5 py-2 text-left">MAPE DES</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {(detail.per_fold || []).map(f => (
+                      <tr key={f.fold}>
+                        <td className="px-2.5 py-1.5 font-semibold">{f.fold}</td>
+                        <td className="px-2.5 py-1.5">{f.n_latih}</td>
+                        <td className="px-2.5 py-1.5">{f.orde_arima}</td>
+                        <td className="px-2.5 py-1.5 font-bold">{f.ARIMA.MAPE}%</td>
+                        <td className="px-2.5 py-1.5">({f.alpha}, {f.beta})</td>
+                        <td className="px-2.5 py-1.5 font-bold">{f.DES.MAPE}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex justify-end">
+                <button type="button" className={btnSecondaryClass} onClick={() => setDetail(null)}>Tutup</button>
+              </div>
+            </div>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+
 export default function Admin() {
   const [isAdmin, setIsAdmin] = useState(null);
   const [tab, setTab] = useState('penduduk');
@@ -1186,6 +1839,7 @@ export default function Admin() {
     { key: 'agama',     label: 'Agama',           icon: Landmark },
     { key: 'usia',      label: 'Demografis Usia', icon: Baby },
     { key: 'pekerjaan', label: 'Pekerjaan',       icon: Briefcase },
+    { key: 'evaluasi',  label: 'Evaluasi CV',     icon: BarChart3 },
   ];
 
   return (
@@ -1272,6 +1926,7 @@ export default function Admin() {
           {tab === 'agama'     && <TabAgama kecamatanList={kecamatanList} />}
           {tab === 'usia'      && <TabUsia kecamatanList={kecamatanList} />}
           {tab === 'pekerjaan' && <TabPekerjaan />}
+          {tab === 'evaluasi'  && <TabEvaluasiCV />}
         </div>
       </div>
     </div>

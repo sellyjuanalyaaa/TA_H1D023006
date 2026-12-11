@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { MapContainer, TileLayer, GeoJSON, Marker } from 'react-leaflet';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { MapContainer, TileLayer, GeoJSON, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { getKecamatan, getDataPenduduk, getPrediksi, downloadLaporanPdf } from '../api';
 import { getAkurasiInfo, formatPeriodePanjang } from '../utils/plainLanguage';
 import DisclaimerNote from '../components/DisclaimerNote';
 import 'leaflet/dist/leaflet.css';
-import { Loader2, AlertCircle, FileDown } from 'lucide-react';
+import { Loader2, AlertCircle, FileDown, RotateCcw } from 'lucide-react';
 
 function getCentroid(feature) {
   try {
@@ -19,7 +19,17 @@ function getCentroid(feature) {
   } catch (e) { return null; }
 }
 
-function getLabelIcon(nama) {
+function getLabelIcon(nama, isSelected = false) {
+  if (isSelected) {
+    return L.divIcon({
+      className: '',
+      html: `<div style="font-size:10.5px;font-weight:800;color:#ffffff;background:#046161;
+        border:1.5px solid #C8B682;border-radius:999px;padding:2px 8px;
+        box-shadow:0 3px 10px rgba(3,59,59,0.4);white-space:nowrap;pointer-events:none;
+        transform:translate(-50%,-50%);display:inline-block;">${nama}</div>`,
+      iconAnchor: [0, 0],
+    });
+  }
   return L.divIcon({
     className: '',
     html: `<div style="font-size:9px;font-weight:700;color:#1c1917;
@@ -27,6 +37,29 @@ function getLabelIcon(nama) {
       white-space:nowrap;pointer-events:none;text-align:center;">${nama}</div>`,
     iconAnchor: [30, 0],
   });
+}
+
+function MapFocusController({ selectedFeature, resetSignal }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!selectedFeature) return;
+    try {
+      const bounds = L.geoJSON(selectedFeature).getBounds();
+      if (bounds.isValid()) {
+        map.flyToBounds(bounds, { padding: [55, 55], maxZoom: 11, duration: 0.55 });
+      }
+    } catch {
+      // ignore invalid bounds
+    }
+  }, [selectedFeature, map]);
+
+  useEffect(() => {
+    if (!resetSignal) return;
+    map.flyTo([-7.4, 108.98], 9, { duration: 0.5 });
+  }, [resetSignal, map]);
+
+  return null;
 }
 
 function Peta() {
@@ -41,8 +74,10 @@ function Peta() {
   const [loadingPred, setLoadingPred] = useState(false);
   const [errorPred, setErrorPred] = useState(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [resetSignal, setResetSignal] = useState(0);
   const prediksiCacheRef = useRef({});
   const selectedIdRef = useRef(null);
+  const geoJsonRef = useRef(null);
 
   const handleUnduhPdf = async () => {
     setDownloadingPdf(true);
@@ -122,10 +157,65 @@ function Peta() {
   const styleFeature = (feature) => {
     const kec = findKec(feature);
     const info = kec ? pendudukMap[kec.id] : null;
+    const activeId = selectedIdRef.current;
+    const isSelected = Boolean(activeId && kec && activeId === kec.id);
     const fillColor = mode === 'jumlah'
       ? getColorJumlah(info?.jumlah)
       : getColorLaju(info?.laju);
-    return { fillColor, weight: 1.5, color: '#ffffff', fillOpacity: 0.82 };
+
+    if (isSelected) {
+      return {
+        fillColor,
+        weight: 3.5,
+        color: '#f59e0b',
+        opacity: 1,
+        fillOpacity: 0.96,
+      };
+    }
+
+    return {
+      fillColor,
+      weight: 1.3,
+      color: '#ffffff',
+      opacity: 0.95,
+      fillOpacity: activeId ? 0.58 : 0.88,
+    };
+  };
+
+  useEffect(() => {
+    const group = geoJsonRef.current;
+    if (!group) return;
+    let selectedLayer = null;
+    group.eachLayer((layer) => {
+      const feature = layer.feature;
+      const kec = findKec(feature);
+      const isSelected = Boolean(selectedKec && kec && selectedKec.id === kec.id);
+      layer.setStyle(styleFeature(feature));
+      const el = layer.getElement?.();
+      if (el) {
+        el.classList.toggle('peta-kec-selected', isSelected);
+      }
+      if (isSelected) {
+        selectedLayer = layer;
+      }
+    });
+    if (selectedLayer && selectedLayer.bringToFront) {
+      selectedLayer.bringToFront();
+    }
+  }, [selectedKec, mode, pendudukMap]);
+
+  const handleResetPeta = () => {
+    setSelectedKec(null);
+    selectedIdRef.current = null;
+    setErrorPred(null);
+    setLoadingPred(false);
+    setResetSignal((n) => n + 1);
+  };
+
+  const handlePolygonClick = (kec, layer) => {
+    if (!kec) return;
+    if (layer?.bringToFront) layer.bringToFront();
+    handleSelectKec(kec);
   };
 
   const handleSelectKec = async (kec) => {
@@ -176,8 +266,46 @@ function Peta() {
   const onEachFeature = (feature, layer) => {
     const kec = findKec(feature);
     if (!kec) return;
-    layer.on('click', () => handleSelectKec(kec));
+    layer.on({
+      click: () => handlePolygonClick(kec, layer),
+      mouseover: () => {
+        const isSelected = selectedIdRef.current === kec.id;
+        if (!isSelected) {
+          layer.setStyle({
+            weight: 2.5,
+            color: '#033b3b',
+            fillOpacity: 0.95,
+          });
+          if (layer.bringToFront) layer.bringToFront();
+        }
+      },
+      mouseout: () => {
+        const isSelected = selectedIdRef.current === kec.id;
+        if (!isSelected) {
+          layer.setStyle(styleFeature(feature));
+          const group = geoJsonRef.current;
+          if (group && selectedIdRef.current) {
+            group.eachLayer((l) => {
+              const k = findKec(l.feature);
+              if (k && k.id === selectedIdRef.current && l.bringToFront) {
+                l.bringToFront();
+              }
+            });
+          }
+        }
+      },
+    });
   };
+
+  const selectedFeature = useMemo(() => {
+    if (!geoData || !selectedKec) return null;
+    const target = selectedKec.nama_kecamatan.replace(/\s+/g, '').toLowerCase();
+    return (
+      geoData.features.find(
+        (f) => (f.properties?.nama_kecamatan || '').replace(/\s+/g, '').toLowerCase() === target
+      ) || null
+    );
+  }, [geoData, selectedKec]);
 
   const legendaJumlah = [
     { color: '#1d4ed8', symbol: '■', label: '> 150.000 jiwa' },
@@ -291,11 +419,26 @@ function Peta() {
                   <TileLayer
                     attribution='&copy; OpenStreetMap contributors'
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    opacity={0.45}
                   />
                   {geoData && kecamatan.length > 0 && !loading && (
                     <>
+                      {/* Garis batas luar Kabupaten Cilacap agar kontras dengan kabupaten tetangga */}
                       <GeoJSON
-                        key={mode + JSON.stringify(pendudukMap)}
+                        data={geoData}
+                        interactive={false}
+                        style={{
+                          color: '#033b3b',
+                          weight: 6,
+                          opacity: 0.95,
+                          fill: false,
+                          lineJoin: 'round',
+                          lineCap: 'round',
+                        }}
+                      />
+                      <GeoJSON
+                        ref={geoJsonRef}
+                        key={mode + Object.keys(pendudukMap).length}
                         data={geoData}
                         style={styleFeature}
                         onEachFeature={onEachFeature}
@@ -303,18 +446,33 @@ function Peta() {
                       {geoData.features.map((feature, i) => {
                         const centroid = getCentroid(feature);
                         if (!centroid) return null;
+                        const kec = findKec(feature);
+                        const isSelected = Boolean(selectedKec && kec && selectedKec.id === kec.id);
                         return (
                           <Marker
-                            key={i}
+                            key={`${i}-${isSelected ? 'sel' : 'norm'}`}
                             position={centroid}
-                            icon={getLabelIcon(feature.properties.nama_kecamatan)}
+                            icon={getLabelIcon(feature.properties.nama_kecamatan, isSelected)}
                             interactive={false}
+                            zIndexOffset={isSelected ? 1000 : 0}
                           />
                         );
                       })}
+                      <MapFocusController selectedFeature={selectedFeature} resetSignal={resetSignal} />
                     </>
                   )}
                 </MapContainer>
+
+                {selectedKec && (
+                  <button
+                    type="button"
+                    onClick={handleResetPeta}
+                    className="absolute top-3 right-3 z-[400] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 hover:bg-white text-[#046161] border border-[#046161]/30 shadow-md text-xs font-extrabold transition-colors"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                    Reset Peta
+                  </button>
+                )}
               </div>
 
               <div className="pt-2 pb-0.5 text-center text-xs text-teal-100/90">

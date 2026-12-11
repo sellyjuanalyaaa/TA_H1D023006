@@ -62,3 +62,12 @@ export const PENJELASAN_METRIK = {
   RMSE: 'Ukuran selisih perkiraan yang memberi bobot lebih besar pada kesalahan besar (dalam satuan jiwa). Semakin kecil, semakin akurat.',
   MAPE: 'Persentase rata-rata kesalahan perkiraan terhadap data sebenarnya. Di bawah 10% tergolong sangat akurat; semakin mendekati 0%, semakin baik.',
 };
+
+export const PENJELASAN_ISTILAH = {
+  tsCV: 'Uji berulang secara berurutan mengikuti waktu: model diuji di beberapa titik waktu berbeda lalu dirata-rata agar hasil akurasi lebih adil.',
+  fold: 'Tahap pengujian berurutan. Setiap tahap memakai data masa lalu yang lebih panjang untuk menebak 4 semester berikutnya.',
+  outlierPublik: 'Lonjakan tidak biasa: perubahan jumlah penduduk pada semester tertentu yang jauh lebih besar atau kecil dibanding pola normalnya. Data tetap dipertahankan dan hanya ditandai.',
+  iqr: 'Aturan rentang antarkuartil (1,5x IQR) untuk menandai perubahan atau nilai yang menyimpang jauh dari mayoritas data.',
+  adf: 'Uji kestabilan tren deret waktu (stasioneritas) untuk memeriksa apakah pola perubahan penduduk sudah stabil setelah pembedaan.',
+  horizonBerbeda: 'Catatan: prediksi ke depan ditampilkan untuk 6 semester mendatang, sedangkan pengujian akurasi dilakukan secara berulang dengan horizon 4 semester per tahap uji. Kedua angka ini memang berbeda.',
+};

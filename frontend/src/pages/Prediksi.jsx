@@ -16,6 +16,7 @@ import {
   getAkurasiInfo,
   getNamaMetodeRamah,
   PENJELASAN_METRIK,
+  PENJELASAN_ISTILAH,
 } from '../utils/plainLanguage';
 import DisclaimerNote from '../components/DisclaimerNote';
 
@@ -138,6 +139,35 @@ function Prediksi() {
   const ringkasan = buildRingkasan();
   const akurasi = getAkurasiInfo(hasil?.evaluasi?.MAPE);
   const infoMetode = getNamaMetodeRamah(hasil?.metode);
+
+  const outlierSet = new Set(hasil?.outlier_periodes || []);
+
+  const renderAktualDot = (props) => {
+    const { cx, cy, payload, value } = props;
+    if (value == null || cx == null || cy == null) return null;
+    if (outlierSet.has(payload?.periode)) {
+      return (
+        <circle
+          key={`out-${payload.periode}`}
+          cx={cx}
+          cy={cy}
+          r={5.5}
+          fill="#f97316"
+          stroke="#ffffff"
+          strokeWidth={1.8}
+        />
+      );
+    }
+    return (
+      <circle
+        key={`akt-${payload?.periode}`}
+        cx={cx}
+        cy={cy}
+        r={3}
+        fill="#046161"
+      />
+    );
+  };
 
   return (
     <div className="min-h-screen bg-[#F6F9F9] pb-16">
@@ -275,7 +305,8 @@ function Prediksi() {
                     Grafik Data Sebenarnya dan Perkiraan Penduduk
                   </h2>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    Garis utuh: data sebenarnya · garis titik: prediksi pada data uji · garis putus-putus: prediksi ke depan.
+                    Garis utuh: data sebenarnya · garis titik: prediksi pada data uji · garis putus-putus: prediksi ke depan
+                    {outlierSet.size > 0 ? ' · lingkaran oranye: lonjakan tidak biasa (data tetap dipertahankan).' : '.'}
                   </p>
                 </div>
                 <div
@@ -286,19 +317,39 @@ function Prediksi() {
                       : 'Grafik data sebenarnya dan perkiraan penduduk.'
                   }
                 >
-                  <ResponsiveContainer width="100%" height={330}>
-                    <LineChart data={buildChartData()} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+                  <ResponsiveContainer width="100%" height={350}>
+                    <LineChart data={buildChartData()} margin={{ top: 10, right: 20, left: 18, bottom: 32 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis dataKey="periode" tick={{ fontSize: 12 }} />
-                      <YAxis tickFormatter={v => v ? v.toLocaleString('id-ID') : ''} tick={{ fontSize: 12 }} />
-                      <Tooltip formatter={v => v ? `${v.toLocaleString('id-ID')} jiwa` : '-'} />
-                      <Legend />
-                      <Line type="monotone" dataKey="aktual"           stroke="#046161" name="Data sebenarnya"       dot={{ r: 3 }} strokeWidth={2.4} connectNulls={false} />
+                      <XAxis
+                        dataKey="periode"
+                        tick={{ fontSize: 11 }}
+                        angle={-25}
+                        textAnchor="end"
+                        height={52}
+                        label={{ value: 'Periode (tahun-semester)', position: 'insideBottom', offset: -6, fontSize: 11, fill: '#475569' }}
+                      />
+                      <YAxis
+                        domain={['auto', 'auto']}
+                        tickFormatter={v => v ? v.toLocaleString('id-ID') : ''}
+                        tick={{ fontSize: 11 }}
+                        width={74}
+                        label={{ value: 'Jumlah penduduk (jiwa)', angle: -90, position: 'insideLeft', offset: -8, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
+                      />
+                      <Tooltip
+                        labelFormatter={p => `${formatPeriodePanjang(p)}${outlierSet.has(p) ? ' (lonjakan tidak biasa)' : ''}`}
+                        formatter={v => v ? `${v.toLocaleString('id-ID')} jiwa` : '-'}
+                      />
+                      <Legend verticalAlign="top" height={30} />
+                      <Line type="monotone" dataKey="aktual"           stroke="#046161" name="Data sebenarnya"       dot={renderAktualDot} strokeWidth={2.4} connectNulls={false} />
                       <Line type="monotone" dataKey="prediksi_testing" stroke="#2563eb" name="Prediksi pada data uji" dot={{ r: 3.5 }} strokeWidth={2.4} strokeDasharray="2 3" connectNulls={false} />
                       <Line type="monotone" dataKey="forecast"         stroke="#059669" name="Prediksi ke depan"     dot={{ r: 4 }} strokeWidth={2.4} strokeDasharray="6 4" connectNulls={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
+                <p className="text-[11px] text-slate-600">
+                  Sumbu X menunjukkan periode (tahun-semester); sumbu Y menunjukkan jumlah penduduk (jiwa).{' '}
+                  {outlierSet.size > 0 && PENJELASAN_ISTILAH.outlierPublik}
+                </p>
               </div>
 
               <div className="lg:col-span-4 bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 space-y-4">
@@ -330,9 +381,11 @@ function Prediksi() {
 
             <section className="bg-white rounded-2xl border border-[#046161]/20 overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 bg-[#FAFCFC]">
-                <h2 className="text-base font-extrabold text-slate-900">Ukuran Akurasi Prediksi</h2>
+                <h2 className="text-base font-extrabold text-slate-900">
+                  Ukuran Akurasi Prediksi{hasil.jumlah_fold ? ` (Rata-rata ${hasil.jumlah_fold} Tahap Uji Berurutan)` : ''}
+                </h2>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Dihitung dari perbandingan prediksi pada data uji terhadap data sebenarnya. Semakin kecil angkanya, semakin akurat.
+                  {PENJELASAN_ISTILAH.tsCV} {PENJELASAN_ISTILAH.horizonBerbeda}
                 </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 tabular-nums">

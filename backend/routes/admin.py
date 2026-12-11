@@ -1,9 +1,16 @@
 import io
 import csv
 from functools import wraps
-from flask import Blueprint, request, jsonify, session, make_response
+from flask import Blueprint, request, jsonify, session, make_response, current_app
 from extensions import db
 from services.split import split_data, label_jenis_data
+from services.cv_cache import (
+    get_cached_cv,
+    get_or_compute_cv,
+    get_job_status,
+    start_recompute_job,
+)
+from services.analisis import deteksi_outlier_semua, hitung_adf_semua
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/api/admin')
 
@@ -78,6 +85,7 @@ def tambah_data():
     )
     db.session.add(baru)
     db.session.commit()
+    start_recompute_job(current_app._get_current_object(), [baru.kecamatan_id])
     return jsonify({'success': True, 'message': 'Data berhasil ditambahkan', 'data': baru.to_dict()}), 201
 
 
@@ -96,6 +104,7 @@ def update_data(id):
     if 'semester' in body or 'tahun' in body:
         record.periode = f"sem{record.semester}-{record.tahun}"
     db.session.commit()
+    start_recompute_job(current_app._get_current_object(), [record.kecamatan_id])
     return jsonify({'success': True, 'message': 'Data berhasil diperbarui', 'data': record.to_dict()})
 
 
@@ -104,8 +113,10 @@ def update_data(id):
 def hapus_data(id):
     Kecamatan, DataPenduduk = get_models()
     record = DataPenduduk.query.get_or_404(id)
+    kec_id = record.kecamatan_id
     db.session.delete(record)
     db.session.commit()
+    start_recompute_job(current_app._get_current_object(), [kec_id])
     return jsonify({'success': True, 'message': 'Data berhasil dihapus'})
 
 
@@ -377,37 +388,30 @@ def hapus_pekerjaan(id):
 @admin_required
 def evaluasi_model(kecamatan_id):
     Kecamatan, DataPenduduk = get_models()
-    from services.prediksi import prediksi_arima, prediksi_des
 
     kec = Kecamatan.query.get_or_404(kecamatan_id)
     records = DataPenduduk.query.filter_by(kecamatan_id=kecamatan_id).all()
 
     try:
-        training_records, testing_records = split_data(records)
+        entry = get_or_compute_cv(kecamatan_id, records)
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
-
-    training = [r.jumlah_penduduk for r in training_records]
-    testing  = [r.jumlah_penduduk for r in testing_records]
-
-    try:
-        hasil_arima = prediksi_arima(training, testing, n_forecast=1)
-        hasil_des   = prediksi_des(training, testing, n_forecast=1)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+    cv = entry['hasil']
     return jsonify({
         'success': True,
         'kecamatan': kec.nama_kecamatan,
-        'jumlah_data': len(training) + len(testing),
-        'split': {'training': len(training), 'testing': len(testing)},
+        'jumlah_data': entry['jumlah_data'],
+        'jumlah_fold': cv['jumlah_fold'],
+        'per_fold': cv['per_fold'],
         'evaluasi': {
-            'ARIMA': hasil_arima['evaluasi'],
-            'DES':   hasil_des['evaluasi']
+            'ARIMA': cv['rata_rata']['ARIMA'],
+            'DES':   cv['rata_rata']['DES'],
         },
-        'model_terbaik': (
-            'ARIMA' if hasil_arima['evaluasi']['MAPE'] <= hasil_des['evaluasi']['MAPE'] else 'DES'
-        )
+        'model_terbaik': cv['model_terbaik'],
+        'updated_at': entry.get('updated_at'),
     })
 
 
@@ -415,44 +419,114 @@ def evaluasi_model(kecamatan_id):
 @admin_required
 def evaluasi_semua_model():
     Kecamatan, DataPenduduk = get_models()
-    from services.prediksi import prediksi_arima, prediksi_des
 
     semua_kecamatan = Kecamatan.query.order_by(Kecamatan.id).all()
     hasil = []
+    terhitung = 0
 
     for kec in semua_kecamatan:
         records = DataPenduduk.query.filter_by(kecamatan_id=kec.id).all()
-        try:
-            training_records, testing_records = split_data(records)
-        except ValueError:
+        entry = get_cached_cv(kec.id, records)
+        if entry is None:
+            hasil.append({
+                'kecamatan_id': kec.id,
+                'nama_kecamatan': kec.nama_kecamatan,
+                'jumlah_data': len(records),
+                'jumlah_fold': None,
+                'evaluasi': None,
+                'model_terbaik': None,
+                'belum_dihitung': True,
+            })
             continue
 
-        training = [r.jumlah_penduduk for r in training_records]
-        testing  = [r.jumlah_penduduk for r in testing_records]
-
-        try:
-            hasil_arima = prediksi_arima(training, testing, n_forecast=1)
-            hasil_des   = prediksi_des(training, testing, n_forecast=1)
-        except Exception:
-            continue
-
+        cv = entry['hasil']
+        terhitung += 1
         hasil.append({
             'kecamatan_id': kec.id,
             'nama_kecamatan': kec.nama_kecamatan,
+            'jumlah_data': entry['jumlah_data'],
+            'jumlah_fold': cv['jumlah_fold'],
+            'per_fold': cv.get('per_fold', []),
             'evaluasi': {
-                'ARIMA': hasil_arima['evaluasi'],
-                'DES':   hasil_des['evaluasi']
+                'ARIMA': cv['rata_rata']['ARIMA'],
+                'DES':   cv['rata_rata']['DES'],
             },
-            'model_terbaik': (
-                'ARIMA' if hasil_arima['evaluasi']['MAPE'] <= hasil_des['evaluasi']['MAPE'] else 'DES'
-            )
+            'model_terbaik': cv['model_terbaik'],
+            'belum_dihitung': False,
+            'updated_at': entry.get('updated_at'),
         })
 
     return jsonify({
         'success': True,
         'total': len(hasil),
-        'data': hasil
+        'terhitung': terhitung,
+        'belum_dihitung_total': len(hasil) - terhitung,
+        'data': hasil,
     })
+
+
+@admin_bp.route('/evaluasi-cv/hitung-ulang', methods=['POST'])
+@admin_required
+def hitung_ulang_evaluasi_cv():
+    body = request.get_json(silent=True) or {}
+    kecamatan_id = body.get('kecamatan_id') or request.args.get('kecamatan_id', type=int)
+    if kecamatan_id is not None:
+        try:
+            kecamatan_id = int(kecamatan_id)
+        except (TypeError, ValueError):
+            return jsonify({'error': 'kecamatan_id tidak valid'}), 400
+        kecamatan_ids = [kecamatan_id]
+    else:
+        kecamatan_ids = None
+
+    started, status = start_recompute_job(current_app._get_current_object(), kecamatan_ids)
+    if not started:
+        return jsonify({
+            'success': True,
+            'already_running': True,
+            'message': 'Proses hitung ulang evaluasi CV sedang berjalan.',
+            'status': status,
+        }), 200
+
+    return jsonify({
+        'success': True,
+        'already_running': False,
+        'message': 'Hitung ulang evaluasi Time Series Cross-Validation dimulai di latar belakang.',
+        'status': status,
+    }), 202
+
+
+@admin_bp.route('/evaluasi-cv/status', methods=['GET'])
+@admin_required
+def status_evaluasi_cv():
+    return jsonify({
+        'success': True,
+        'status': get_job_status(),
+    })
+
+
+@admin_bp.route('/analisis/outlier', methods=['GET'])
+@admin_required
+def analisis_outlier():
+    Kecamatan, DataPenduduk = get_models()
+    kec_list = Kecamatan.query.order_by(Kecamatan.id).all()
+    all_records = DataPenduduk.query.order_by(
+        DataPenduduk.kecamatan_id, DataPenduduk.tahun, DataPenduduk.semester
+    ).all()
+    hasil = deteksi_outlier_semua(kec_list, all_records)
+    return jsonify({'success': True, **hasil})
+
+
+@admin_bp.route('/analisis/adf', methods=['GET'])
+@admin_required
+def analisis_adf():
+    Kecamatan, DataPenduduk = get_models()
+    kec_list = Kecamatan.query.order_by(Kecamatan.id).all()
+    all_records = DataPenduduk.query.order_by(
+        DataPenduduk.kecamatan_id, DataPenduduk.tahun, DataPenduduk.semester
+    ).all()
+    hasil = hitung_adf_semua(kec_list, all_records)
+    return jsonify({'success': True, **hasil})
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -515,6 +589,7 @@ def unduh_prediksi_csv():
         try:
             hasil_arima = prediksi_arima(training, testing, n_forecast=n_forecast)
             hasil_des   = prediksi_des(training, testing, n_forecast=n_forecast)
+            cv_entry    = get_or_compute_cv(kec.id, records)
         except Exception:
             continue
 
@@ -529,12 +604,11 @@ def unduh_prediksi_csv():
                 last_tahun += 1
             periode_forecast.append(f"Sem{last_sem}-{last_tahun}")
 
-        terbaik = (
-            'ARIMA' if hasil_arima['evaluasi']['MAPE'] <= hasil_des['evaluasi']['MAPE'] else 'DES'
-        )
+        cv = cv_entry['hasil']
+        terbaik = cv['model_terbaik']
 
         for metode_nama, hasil in [('ARIMA', hasil_arima), ('DES', hasil_des)]:
-            mape = hasil['evaluasi']['MAPE']
+            mape = cv['rata_rata'][metode_nama]['MAPE']
             for periode, nilai in zip(periode_forecast, hasil['hasil_prediksi']):
                 writer.writerow([kec.nama_kecamatan, metode_nama, periode, round(nilai), mape, terbaik])
 
@@ -579,32 +653,100 @@ def import_data_csv():
     except UnicodeDecodeError:
         text = raw.decode('latin-1')
 
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    if not lines:
+        return jsonify({'error': 'File CSV kosong.'}), 400
+
     # Deteksi pemisah koma atau titik koma (umum dari Excel Indonesia)
-    first_line = text.splitlines()[0] if text.splitlines() else ''
+    first_line = lines[0]
     delimiter = ';' if first_line.count(';') > first_line.count(',') else ','
 
-    reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
-    if not reader.fieldnames:
-        return jsonify({'error': 'File CSV kosong atau tidak memiliki header.'}), 400
+    raw_rows = list(csv.reader(io.StringIO(text), delimiter=delimiter))
+    raw_rows = [r for r in raw_rows if any((c or '').strip() for c in r)]
+    if not raw_rows:
+        return jsonify({'error': 'File CSV kosong.'}), 400
 
-    # Peta nama kecamatan (normalisasi huruf kecil tanpa spasi ganda)
+    # Deteksi apakah baris pertama merupakan header atau langsung data (tanpa header)
+    header_keywords = {'kecamatan', 'nama_kecamatan', 'kecamatan_id', 'semester', 'tahun', 'jumlah penduduk', 'jumlah_penduduk'}
+    first_cells_norm = {(c or '').strip().lower() for c in raw_rows[0]}
+    has_header = bool(first_cells_norm & header_keywords)
+
+    parsed_rows = []
+    if has_header:
+        headers = [(c or '').strip().lower() for c in raw_rows[0]]
+        for idx, cells in enumerate(raw_rows[1:], start=2):
+            norm = {headers[i]: (cells[i] if i < len(cells) else '').strip() for i in range(len(headers))}
+            parsed_rows.append((idx, norm))
+    else:
+        for idx, cells in enumerate(raw_rows, start=1):
+            c = [(x or '').strip() for x in cells]
+            if len(c) < 4:
+                parsed_rows.append((idx, {'kecamatan': c[0] if c else '', 'semester': '', 'tahun': '', 'jumlah_penduduk': ''}))
+                continue
+            # Deteksi otomatis urutan (kec, sem, tahun, jumlah) vs (kec, tahun, sem, jumlah)
+            try:
+                v1, v2 = int(c[1]), int(c[2])
+                if v1 >= 2000 and v2 in (1, 2):
+                    sem_s, thn_s = c[2], c[1]
+                else:
+                    sem_s, thn_s = c[1], c[2]
+            except ValueError:
+                sem_s, thn_s = c[1], c[2]
+            parsed_rows.append((idx, {
+                'kecamatan': c[0],
+                'semester': sem_s,
+                'tahun': thn_s,
+                'jumlah_penduduk': c[3],
+            }))
+
+    # Peta nama kecamatan + perbaikan salah ketik umum (mis. "dayeluhur" -> "Dayeuhluhur")
     kec_list = Kecamatan.query.all()
     kec_by_name = {k.nama_kecamatan.strip().lower(): k.id for k in kec_list}
+    kec_by_compact = {k.nama_kecamatan.replace(' ', '').lower(): k.id for k in kec_list}
     kec_by_id = {str(k.id): k.id for k in kec_list}
     kec_name_by_id = {k.id: k.nama_kecamatan for k in kec_list}
+
+    typo_aliases = {
+        'dayeluhur': 'dayeuhluhur',
+        'dayeulohur': 'dayeuhluhur',
+        'dayeuh luhur': 'dayeuhluhur',
+        'kampunglaut': 'kampung laut',
+        'cilacapselatan': 'cilacap selatan',
+        'cilacaptengah': 'cilacap tengah',
+        'cilacaputara': 'cilacap utara',
+        'karang pucung': 'karangpucung',
+        'gandrung mangu': 'gandrungmangu',
+    }
 
     ditambahkan = 0
     diperbarui = 0
     gagal = []
+    peringatan = []
+    typo_fixed = set()
+    affected_kec_ids = set()
+    imported_periods_by_kec = {}
 
-    for idx, row in enumerate(reader, start=2):
-        # Normalisasi nama kolom (case-insensitive)
-        norm = {(k or '').strip().lower(): (v or '').strip() for k, v in row.items()}
+    if not has_header:
+        peringatan.append('Header CSV tidak ditemukan; baris dibaca berdasarkan urutan kolom (Kecamatan, Semester/Tahun, Jumlah Penduduk).')
+
+    for idx, norm in parsed_rows:
         if not any(norm.values()):
             continue
 
-        kec_val = norm.get('kecamatan') or norm.get('kecamatan_id') or ''
-        kec_id = kec_by_name.get(kec_val.lower()) or kec_by_id.get(kec_val)
+        kec_val = (norm.get('kecamatan') or norm.get('nama_kecamatan') or norm.get('kecamatan_id') or '').strip()
+        kec_lower = ' '.join(kec_val.lower().split())
+        kec_compact = kec_lower.replace(' ', '')
+
+        kec_id = kec_by_name.get(kec_lower) or kec_by_id.get(kec_val)
+        if not kec_id:
+            mapped_alias = typo_aliases.get(kec_lower) or typo_aliases.get(kec_compact)
+            if mapped_alias:
+                kec_id = kec_by_name.get(mapped_alias) or kec_by_compact.get(mapped_alias.replace(' ', ''))
+                if kec_id:
+                    typo_fixed.add(f'"{kec_val}" -> "{kec_name_by_id[kec_id]}"')
+            else:
+                kec_id = kec_by_compact.get(kec_compact)
+
         if not kec_id:
             gagal.append(f'Baris {idx}: Kecamatan "{kec_val}" tidak ditemukan')
             continue
@@ -622,11 +764,11 @@ def import_data_csv():
             if tahun < 2000 or tahun > 2100:
                 raise ValueError
         except ValueError:
-            gagal.append(f'Baris {idx}: Tahun tidak valid')
+            gagal.append(f'Baris {idx}: Tahun tidak valid (harus 2000-2100)')
             continue
 
         try:
-            jp_raw = (norm.get('jumlah penduduk') or norm.get('jumlah_penduduk') or '').replace('.', '').replace(',', '')
+            jp_raw = (norm.get('jumlah penduduk') or norm.get('jumlah_penduduk') or '').replace('.', '').replace(',', '').strip()
             jumlah_penduduk = int(jp_raw)
             if jumlah_penduduk <= 0:
                 raise ValueError
@@ -634,12 +776,15 @@ def import_data_csv():
             gagal.append(f'Baris {idx}: Jumlah Penduduk harus angka > 0')
             continue
 
+        imported_periods_by_kec.setdefault(kec_id, set()).add((tahun, semester))
+
         existing = DataPenduduk.query.filter_by(
             kecamatan_id=kec_id, semester=semester, tahun=tahun
         ).first()
         if existing:
             existing.jumlah_penduduk = jumlah_penduduk
             diperbarui += 1
+            affected_kec_ids.add(kec_id)
         else:
             db.session.add(DataPenduduk(
                 kecamatan_id=kec_id,
@@ -651,8 +796,29 @@ def import_data_csv():
                 jenis_data='testing',
             ))
             ditambahkan += 1
+            affected_kec_ids.add(kec_id)
 
     db.session.commit()
+    if affected_kec_ids:
+        start_recompute_job(current_app._get_current_object(), sorted(affected_kec_ids))
+
+    # Peringatan kualitas data (tanpa menolak impor parsial)
+    total_valid = ditambahkan + diperbarui
+    expected_full = len(kec_list) * 18
+    if total_valid < expected_full:
+        peringatan.append(
+            f'Impor parsial: {total_valid} baris valid diproses (dataset penuh {len(kec_list)} kecamatan x 18 semester = {expected_full} baris).'
+        )
+    if typo_fixed:
+        peringatan.append('Salah ketik nama kecamatan diperbaiki otomatis: ' + ', '.join(sorted(typo_fixed)))
+
+    kurang_18 = []
+    for k in kec_list:
+        cnt = DataPenduduk.query.filter_by(kecamatan_id=k.id).count()
+        if cnt < 18:
+            kurang_18.append(f'{k.nama_kecamatan} ({cnt}/18)')
+    if kurang_18:
+        peringatan.append('Kecamatan dengan jumlah periode < 18 di database: ' + ', '.join(kurang_18[:10]))
 
     return jsonify({
         'success': True,
@@ -660,4 +826,5 @@ def import_data_csv():
         'ditambahkan': ditambahkan,
         'diperbarui': diperbarui,
         'gagal': gagal[:20],
+        'peringatan': peringatan,
     })

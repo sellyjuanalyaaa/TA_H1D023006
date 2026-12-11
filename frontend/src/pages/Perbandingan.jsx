@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getKecamatan, getPrediksi } from '../api';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  BarChart, Bar, LineChart, Line, ReferenceLine, ReferenceArea, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 import {
@@ -16,6 +16,7 @@ import {
   getAkurasiInfo,
   getNamaMetodeRamah,
   PENJELASAN_METRIK,
+  PENJELASAN_ISTILAH,
 } from '../utils/plainLanguage';
 import DisclaimerNote from '../components/DisclaimerNote';
 
@@ -87,10 +88,79 @@ function Perbandingan() {
       }))
     : [];
 
+  const chartGabungan = (() => {
+    if (!hasilArima || !hasilDes) return [];
+    const rows = [];
+    const trainData = hasilArima.data_training || [];
+    const testData = hasilArima.data_testing || [];
+
+    (hasilArima.periode_training || []).forEach((p, i) => {
+      rows.push({
+        periode: p,
+        isForecast: false,
+        aktual: trainData[i] ?? null,
+        arima: null,
+        des: null,
+      });
+    });
+
+    (hasilArima.periode_testing || []).forEach((p, i) => {
+      rows.push({
+        periode: p,
+        isForecast: false,
+        aktual: testData[i] ?? null,
+        arima: hasilArima.pred_testing?.[i] != null ? Math.round(hasilArima.pred_testing[i]) : null,
+        des: hasilDes.pred_testing?.[i] != null ? Math.round(hasilDes.pred_testing[i]) : null,
+      });
+    });
+
+    (hasilArima.periode_forecast || []).forEach((p, i) => {
+      rows.push({
+        periode: p,
+        isForecast: true,
+        aktual: null,
+        arima: hasilArima.hasil_prediksi?.[i] != null ? Math.round(hasilArima.hasil_prediksi[i]) : null,
+        des: hasilDes.hasil_prediksi?.[i] != null ? Math.round(hasilDes.hasil_prediksi[i]) : null,
+      });
+    });
+
+    return rows;
+  })();
+
   const bestName = pemenang();
   const bestHasil = bestName === 'ARIMA' ? hasilArima : hasilDes;
   const bestAkurasi = getAkurasiInfo(bestHasil?.evaluasi?.MAPE);
   const bestInfo = getNamaMetodeRamah(bestName);
+
+  const renderMethodDot = (methodName, color) => (props) => {
+    const { cx, cy, payload, value } = props;
+    if (value == null || cx == null || cy == null) return null;
+    const isBest = bestName === methodName;
+    if (isBest && payload?.isForecast) {
+      // Tanda berlian (diamond) menonjol pada periode prediksi untuk metode terakurat
+      return (
+        <polygon
+          key={`${methodName}-${payload.periode}`}
+          points={`${cx},${cy - 6} ${cx + 6},${cy} ${cx},${cy + 6} ${cx - 6},${cy}`}
+          fill={color}
+          stroke="#ffffff"
+          strokeWidth={1.8}
+        />
+      );
+    }
+    return (
+      <circle
+        key={`${methodName}-${payload.periode}`}
+        cx={cx}
+        cy={cy}
+        r={isBest ? 3.5 : 2.5}
+        fill={isBest ? '#ffffff' : color}
+        stroke={color}
+        strokeWidth={isBest ? 2 : 1}
+        fillOpacity={isBest ? 1 : 0.7}
+      />
+    );
+  };
 
   const MetodeCard = ({ hasil, accentBg }) => {
     if (!hasil) return null;
@@ -239,6 +309,156 @@ function Perbandingan() {
             </div>
 
             <div className="bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                    Grafik Data Sebenarnya vs Prediksi ARIMA &amp; DES
+                  </h2>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Perbandingan garis data penduduk sebenarnya terhadap hasil prediksi ARIMA dan DES pada periode uji serta proyeksi 6 semester ke depan.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#046161]/10 text-[#046161] border border-[#046161]/25">
+                  <span aria-hidden="true">◆</span>
+                  Terakurat: {bestName}
+                </span>
+              </div>
+              <div
+                role="img"
+                aria-label={`Grafik garis perbandingan data sebenarnya, prediksi ARIMA, dan prediksi DES untuk Kecamatan ${namaKec}. Metode terakurat adalah ${bestName}.`}
+              >
+                <ResponsiveContainer width="100%" height={350}>
+                  <LineChart data={chartGabungan} margin={{ top: 10, right: 20, left: 18, bottom: 36 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis
+                      dataKey="periode"
+                      tick={{ fontSize: 11 }}
+                      angle={-30}
+                      textAnchor="end"
+                      height={58}
+                      label={{ value: 'Periode (tahun-semester)', position: 'insideBottom', offset: -6, fontSize: 11, fill: '#475569' }}
+                    />
+                    <YAxis
+                      domain={['auto', 'auto']}
+                      tickFormatter={v => v.toLocaleString('id-ID')}
+                      tick={{ fontSize: 11 }}
+                      width={74}
+                      label={{ value: 'Jumlah penduduk (jiwa)', angle: -90, position: 'insideLeft', offset: -8, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
+                    />
+                    <Tooltip
+                      labelFormatter={label => formatPeriodePanjang(label)}
+                      formatter={v => (v != null ? `${Number(v).toLocaleString('id-ID')} jiwa` : '-')}
+                    />
+                    <Legend verticalAlign="top" height={34} />
+                    {hasilArima.periode_forecast?.[0] && (
+                      <>
+                        <ReferenceArea
+                          x1={hasilArima.periode_forecast[0]}
+                          x2={hasilArima.periode_forecast[hasilArima.periode_forecast.length - 1]}
+                          fill="#046161"
+                          fillOpacity={0.05}
+                        />
+                        <ReferenceLine
+                          x={hasilArima.periode_forecast[0]}
+                          stroke="#046161"
+                          strokeDasharray="4 4"
+                          label={{ value: 'Mulai Prediksi', position: 'insideTopRight', fill: '#046161', fontSize: 11, fontWeight: 700 }}
+                        />
+                      </>
+                    )}
+                    <Line
+                      type="monotone"
+                      dataKey="aktual"
+                      name="Data Sebenarnya"
+                      stroke="#0f172a"
+                      strokeWidth={2.5}
+                      dot={{ r: 3 }}
+                      connectNulls={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="arima"
+                      name={bestName === 'ARIMA' ? 'Prediksi ARIMA (Terakurat ◆)' : 'Prediksi ARIMA'}
+                      stroke="#046161"
+                      strokeWidth={bestName === 'ARIMA' ? 3.2 : 1.8}
+                      strokeOpacity={bestName === 'ARIMA' ? 1 : 0.6}
+                      strokeDasharray={bestName === 'ARIMA' ? '6 3' : '4 4'}
+                      dot={renderMethodDot('ARIMA', '#046161')}
+                      activeDot={{ r: bestName === 'ARIMA' ? 6 : 4 }}
+                      connectNulls={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="des"
+                      name={bestName === 'DES' ? 'Prediksi DES (Terakurat ◆)' : 'Prediksi DES'}
+                      stroke="#d97706"
+                      strokeWidth={bestName === 'DES' ? 3.2 : 1.8}
+                      strokeOpacity={bestName === 'DES' ? 1 : 0.6}
+                      strokeDasharray={bestName === 'DES' ? '6 3' : '2 3'}
+                      dot={renderMethodDot('DES', '#d97706')}
+                      activeDot={{ r: bestName === 'DES' ? 6 : 4 }}
+                      connectNulls={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              <p className="text-[11px] text-slate-600">
+                Sumbu X menunjukkan periode (tahun-semester); sumbu Y menunjukkan jumlah penduduk (jiwa). Garis uji menampilkan tahap uji terakhir (4 semester terbaru), sedangkan metode terakurat ditentukan dari rata-rata seluruh {hasilArima.jumlah_fold || 5} tahap uji berurutan.
+              </p>
+            </div>
+
+            {hasilArima.evaluasi_per_fold?.length > 0 && hasilDes.evaluasi_per_fold?.length > 0 && (
+              <div className="bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 space-y-3">
+                <div>
+                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                    Ringkasan Akurasi per Tahap Uji ({hasilArima.jumlah_fold} Tahap Berurutan)
+                  </h2>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    {PENJELASAN_ISTILAH.tsCV} {PENJELASAN_ISTILAH.horizonBerbeda}
+                  </p>
+                </div>
+                <div className="overflow-x-auto rounded-xl border border-[#046161]/20">
+                  <table className="w-full text-xs sm:text-sm border-collapse tabular-nums">
+                    <thead>
+                      <tr className="bg-[#046161] text-white">
+                        <th className="px-3.5 py-2.5 text-left font-bold">Tahap Uji</th>
+                        <th className="px-3.5 py-2.5 text-center font-bold">Data Latih</th>
+                        <th className="px-3.5 py-2.5 text-right font-bold">Kesalahan ARIMA (MAPE)</th>
+                        <th className="px-3.5 py-2.5 text-right font-bold">Kesalahan DES (MAPE)</th>
+                        <th className="px-3.5 py-2.5 text-center font-bold">Lebih Akurat</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {hasilArima.evaluasi_per_fold.map((fa, idx) => {
+                        const fd = hasilDes.evaluasi_per_fold[idx];
+                        const win = fa.MAPE <= (fd?.MAPE ?? Infinity) ? 'ARIMA' : 'DES';
+                        return (
+                          <tr key={fa.fold} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'}>
+                            <td className="px-3.5 py-2 font-semibold text-slate-800">Tahap {fa.fold}</td>
+                            <td className="px-3.5 py-2 text-center text-slate-600">{fa.n_latih} semester (uji {fa.n_uji})</td>
+                            <td className="px-3.5 py-2 text-right font-bold text-slate-900">{fa.MAPE}%</td>
+                            <td className="px-3.5 py-2 text-right font-bold text-slate-900">{fd ? `${fd.MAPE}%` : '-'}</td>
+                            <td className="px-3.5 py-2 text-center">
+                              <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${win === 'ARIMA' ? 'bg-teal-100 text-teal-900' : 'bg-amber-100 text-amber-900'}`}>
+                                {win}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      <tr className="bg-[#046161]/10 font-extrabold text-slate-900">
+                        <td className="px-3.5 py-2.5" colSpan={2}>Rata-rata Seluruh Tahap Uji</td>
+                        <td className="px-3.5 py-2.5 text-right text-[#046161]">{hasilArima.evaluasi.MAPE}%</td>
+                        <td className="px-3.5 py-2.5 text-right text-amber-800">{hasilDes.evaluasi.MAPE}%</td>
+                        <td className="px-3.5 py-2.5 text-center text-[#046161]">{bestName}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            <div className="bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 space-y-3">
               <div>
                 <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
                   Perbandingan Prediksi ke Depan (6 Semester)
@@ -251,18 +471,30 @@ function Perbandingan() {
                 role="img"
                 aria-label={`Grafik batang perbandingan prediksi jumlah penduduk Kecamatan ${namaKec} 6 semester ke depan antara metode ARIMA dan DES.`}
               >
-                <ResponsiveContainer width="100%" height={260}>
-                  <BarChart data={chartForecast} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+                <ResponsiveContainer width="100%" height={280}>
+                  <BarChart data={chartForecast} margin={{ top: 8, right: 20, left: 18, bottom: 26 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="periode" tick={{ fontSize: 12 }} />
-                    <YAxis tickFormatter={v => v.toLocaleString('id-ID')} tick={{ fontSize: 12 }} />
+                    <XAxis
+                      dataKey="periode"
+                      tick={{ fontSize: 12 }}
+                      label={{ value: 'Periode (tahun-semester)', position: 'insideBottom', offset: -16, fontSize: 11, fill: '#475569' }}
+                    />
+                    <YAxis
+                      tickFormatter={v => v.toLocaleString('id-ID')}
+                      tick={{ fontSize: 11 }}
+                      width={74}
+                      label={{ value: 'Jumlah penduduk (jiwa)', angle: -90, position: 'insideLeft', offset: -8, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
+                    />
                     <Tooltip formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
-                    <Legend />
+                    <Legend verticalAlign="top" height={28} />
                     <Bar dataKey="ARIMA" fill="#046161" name="Prediksi ARIMA" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="DES"   fill="#475569" name="Prediksi DES"   radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
+              <p className="text-[11px] text-slate-600">
+                Sumbu X menunjukkan periode proyeksi (tahun-semester); sumbu Y menunjukkan perkiraan jumlah penduduk (jiwa).
+              </p>
             </div>
 
             <div className="bg-white rounded-2xl border border-[#046161]/20 overflow-hidden">
@@ -274,10 +506,10 @@ function Perbandingan() {
               >
                 <div>
                   <div className="text-sm sm:text-base font-extrabold text-slate-900">
-                    Detail Teknis: Perbandingan Metrik Evaluasi (MAE, RMSE, MAPE)
+                    Detail Teknis: Perbandingan Metrik Evaluasi (MAE, RMSE, MAPE){hasilArima.jumlah_fold ? ` — Time Series Cross-Validation (${hasilArima.jumlah_fold} fold)` : ''}
                   </div>
                   <div className="text-xs text-slate-600 mt-0.5">
-                    Buka bagian ini untuk melihat rincian angka kesalahan pada data uji (semakin kecil angkanya, semakin akurat).
+                    Buka bagian ini untuk melihat rincian rata-rata kesalahan pada {hasilArima.jumlah_fold ? `${hasilArima.jumlah_fold} fold uji kronologis` : 'data uji'} (semakin kecil angkanya, semakin akurat).
                   </div>
                 </div>
                 {showDetailTeknis ? (
@@ -310,17 +542,27 @@ function Perbandingan() {
                       <p className="text-xs font-bold text-slate-700 mb-3">
                         MAE &amp; RMSE (satuan jiwa, semakin kecil semakin akurat)
                       </p>
-                      <ResponsiveContainer width="100%" height={220}>
-                        <BarChart data={chartMaeRmse} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+                      <ResponsiveContainer width="100%" height={240}>
+                        <BarChart data={chartMaeRmse} margin={{ top: 8, right: 20, left: 14, bottom: 22 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis dataKey="metrik" tick={{ fontSize: 12 }} />
-                          <YAxis tick={{ fontSize: 12 }} />
+                          <XAxis
+                            dataKey="metrik"
+                            tick={{ fontSize: 12 }}
+                            label={{ value: 'Metrik evaluasi', position: 'insideBottom', offset: -12, fontSize: 11, fill: '#475569' }}
+                          />
+                          <YAxis
+                            tick={{ fontSize: 12 }}
+                            label={{ value: 'Kesalahan (jiwa)', angle: -90, position: 'insideLeft', offset: -2, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
+                          />
                           <Tooltip formatter={v => `${Number(v).toLocaleString('id-ID')} jiwa`} />
-                          <Legend />
+                          <Legend verticalAlign="top" height={28} />
                           <Bar dataKey="ARIMA" fill="#046161" name="ARIMA" radius={[4, 4, 0, 0]} />
                           <Bar dataKey="DES"   fill="#475569" name="DES"   radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
+                      <p className="text-[11px] text-slate-600 mt-1">
+                        Sumbu X menunjukkan jenis metrik (MAE &amp; RMSE); sumbu Y menunjukkan besar kesalahan prediksi (jiwa).
+                      </p>
                     </div>
 
                     <div
@@ -330,17 +572,28 @@ function Perbandingan() {
                       <p className="text-xs font-bold text-slate-700 mb-3">
                         MAPE (%, semakin kecil semakin akurat)
                       </p>
-                      <ResponsiveContainer width="100%" height={220}>
-                        <BarChart data={chartMape} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+                      <ResponsiveContainer width="100%" height={240}>
+                        <BarChart data={chartMape} margin={{ top: 8, right: 20, left: 14, bottom: 22 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis dataKey="metrik" tick={{ fontSize: 12 }} />
-                          <YAxis tickFormatter={v => `${v}%`} tick={{ fontSize: 12 }} />
+                          <XAxis
+                            dataKey="metrik"
+                            tick={{ fontSize: 12 }}
+                            label={{ value: 'Metrik', position: 'insideBottom', offset: -12, fontSize: 11, fill: '#475569' }}
+                          />
+                          <YAxis
+                            tickFormatter={v => `${v}%`}
+                            tick={{ fontSize: 12 }}
+                            label={{ value: 'MAPE (%)', angle: -90, position: 'insideLeft', offset: -2, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
+                          />
                           <Tooltip formatter={v => `${v}%`} />
-                          <Legend />
+                          <Legend verticalAlign="top" height={28} />
                           <Bar dataKey="ARIMA" fill="#046161" name="ARIMA" radius={[4, 4, 0, 0]} />
                           <Bar dataKey="DES"   fill="#475569" name="DES"   radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
+                      <p className="text-[11px] text-slate-600 mt-1">
+                        Sumbu X menunjukkan metrik MAPE; sumbu Y menunjukkan rata-rata persentase kesalahan (%).
+                      </p>
                     </div>
                   </div>
                 </div>

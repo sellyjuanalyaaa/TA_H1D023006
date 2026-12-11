@@ -31,6 +31,7 @@ from models.komposisi_agama import KomposisiAgama
 from models.komposisi_pekerjaan import KomposisiPekerjaan
 from services.prediksi import prediksi_arima, prediksi_des
 from services.split import split_data
+from services.cv_cache import get_or_compute_cv
 
 TEAL = colors.HexColor('#046161')
 TEAL_LIGHT = colors.HexColor('#E8F3F3')
@@ -347,13 +348,23 @@ def _compute_kecamatan_prediksi(kec_id, n_forecast=6):
 
     last = test_rec[-1]
     periodes = _generate_forecast_periodes(last.tahun, last.semester, n_forecast)
-    terbaik = 'ARIMA' if hasil_arima['evaluasi']['MAPE'] <= hasil_des['evaluasi']['MAPE'] else 'DES'
+
+    jumlah_fold = None
+    try:
+        cv = get_or_compute_cv(kec_id, records)['hasil']
+        hasil_arima['evaluasi'] = cv['rata_rata']['ARIMA']
+        hasil_des['evaluasi'] = cv['rata_rata']['DES']
+        terbaik = cv['model_terbaik']
+        jumlah_fold = cv['jumlah_fold']
+    except ValueError:
+        terbaik = 'ARIMA' if hasil_arima['evaluasi']['MAPE'] <= hasil_des['evaluasi']['MAPE'] else 'DES'
 
     return {
         'arima': hasil_arima,
         'des': hasil_des,
         'periodes': periodes,
         'terbaik': terbaik,
+        'jumlah_fold': jumlah_fold,
     }
 
 

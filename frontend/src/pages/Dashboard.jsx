@@ -444,17 +444,27 @@ export default function Dashboard() {
                       <p className="text-sm font-bold text-slate-800 mb-3">
                         Tren Kelahiran &amp; Kematian
                       </p>
-                      <ResponsiveContainer width="100%" height={240}>
-                        <LineChart data={dinamika} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+                      <ResponsiveContainer width="100%" height={260}>
+                        <LineChart data={dinamika} margin={{ top: 8, right: 20, left: 14, bottom: 22 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis dataKey="tahun" tick={{ fontSize: 12 }} />
-                          <YAxis tick={{ fontSize: 12 }} />
-                          <Tooltip />
-                          <Legend />
+                          <XAxis
+                            dataKey="tahun"
+                            tick={{ fontSize: 12 }}
+                            label={{ value: 'Tahun', position: 'insideBottom', offset: -12, fontSize: 11, fill: '#475569' }}
+                          />
+                          <YAxis
+                            tick={{ fontSize: 12 }}
+                            label={{ value: 'Jumlah (jiwa)', angle: -90, position: 'insideLeft', offset: -2, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
+                          />
+                          <Tooltip formatter={v => `${Number(v).toLocaleString('id-ID')} jiwa`} />
+                          <Legend verticalAlign="top" height={28} />
                           <Line type="monotone" dataKey="kelahiran" stroke="#046161" strokeWidth={2.5} name="Kelahiran" dot />
                           <Line type="monotone" dataKey="kematian"  stroke="#dc2626" strokeWidth={2.5} strokeDasharray="5 3" name="Kematian"  dot />
                         </LineChart>
                       </ResponsiveContainer>
+                      <p className="text-[11px] text-slate-600 mt-1.5">
+                        Sumbu X menunjukkan tahun pencatatan; sumbu Y menunjukkan jumlah kelahiran dan kematian (jiwa).
+                      </p>
                     </div>
 
                     <div
@@ -465,17 +475,27 @@ export default function Dashboard() {
                       <p className="text-sm font-bold text-slate-800 mb-3">
                         Migrasi Masuk vs Keluar
                       </p>
-                      <ResponsiveContainer width="100%" height={240}>
-                        <BarChart data={dinamika} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+                      <ResponsiveContainer width="100%" height={260}>
+                        <BarChart data={dinamika} margin={{ top: 8, right: 20, left: 14, bottom: 22 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis dataKey="tahun" tick={{ fontSize: 12 }} />
-                          <YAxis tick={{ fontSize: 12 }} />
-                          <Tooltip />
-                          <Legend />
+                          <XAxis
+                            dataKey="tahun"
+                            tick={{ fontSize: 12 }}
+                            label={{ value: 'Tahun', position: 'insideBottom', offset: -12, fontSize: 11, fill: '#475569' }}
+                          />
+                          <YAxis
+                            tick={{ fontSize: 12 }}
+                            label={{ value: 'Jumlah (jiwa)', angle: -90, position: 'insideLeft', offset: -2, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
+                          />
+                          <Tooltip formatter={v => `${Number(v).toLocaleString('id-ID')} jiwa`} />
+                          <Legend verticalAlign="top" height={28} />
                           <Bar dataKey="migrasi_masuk"  fill="#10b981" name="Migrasi Masuk" radius={[4, 4, 0, 0]} />
                           <Bar dataKey="migrasi_keluar" fill="#f59e0b" name="Migrasi Keluar" radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
+                      <p className="text-[11px] text-slate-600 mt-1.5">
+                        Sumbu X menunjukkan tahun pencatatan; sumbu Y menunjukkan jumlah penduduk pindah masuk dan keluar (jiwa).
+                      </p>
                     </div>
                   </div>
                 )}
@@ -575,16 +595,28 @@ export default function Dashboard() {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-                      <div className="h-[220px] w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={usiaData} margin={{ top: 5, right: 12, left: 0, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                            <XAxis dataKey="kategori" tick={{ fontSize: 11 }} />
-                            <YAxis tick={{ fontSize: 11 }} />
-                            <Tooltip formatter={v => v.toLocaleString('id-ID')} />
-                            <Bar dataKey="jumlah" name="Jumlah" fill="#046161" radius={[6, 6, 0, 0]} />
-                          </BarChart>
-                        </ResponsiveContainer>
+                      <div className="space-y-1.5">
+                        <div className="h-[240px] w-full" role="img" aria-label={`Grafik batang jumlah penduduk menurut kelompok usia di Kecamatan ${namaKec}.`}>
+                          <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={usiaData} margin={{ top: 8, right: 12, left: 14, bottom: 22 }}>
+                              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                              <XAxis
+                                dataKey="kategori"
+                                tick={{ fontSize: 11 }}
+                                label={{ value: 'Kelompok usia', position: 'insideBottom', offset: -12, fontSize: 11, fill: '#475569' }}
+                              />
+                              <YAxis
+                                tick={{ fontSize: 11 }}
+                                label={{ value: 'Jumlah penduduk (jiwa)', angle: -90, position: 'insideLeft', offset: -4, style: { textAnchor: 'middle', fontSize: 10, fill: '#475569' } }}
+                              />
+                              <Tooltip formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
+                              <Bar dataKey="jumlah" name="Jumlah" fill="#046161" radius={[6, 6, 0, 0]} />
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </div>
+                        <p className="text-[11px] text-slate-600">
+                          Sumbu X menunjukkan kelompok usia; sumbu Y menunjukkan jumlah penduduk (jiwa).
+                        </p>
                       </div>
 
                       <div className="space-y-2 tabular-nums">
@@ -621,7 +653,7 @@ export default function Dashboard() {
                     </div>
 
                     <div className="flex flex-col items-center gap-5">
-                      <div className="flex justify-center">
+                      <div className="flex flex-col items-center">
                         <PieChart width={270} height={220}>
                           <Pie
                             data={agamaData}
@@ -640,8 +672,11 @@ export default function Dashboard() {
                               <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                             ))}
                           </Pie>
-                          <Tooltip formatter={v => v.toLocaleString('id-ID')} />
+                          <Tooltip formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
                         </PieChart>
+                        <p className="text-[11px] text-slate-600 text-center">
+                          Proporsi penduduk menurut agama dalam persentase (%) dan jumlah jiwa.
+                        </p>
                       </div>
 
                       <div className="w-full space-y-2 tabular-nums">
@@ -705,21 +740,38 @@ export default function Dashboard() {
                 role="img"
                 aria-label="Grafik komposisi pekerjaan penduduk Kabupaten Cilacap berdasarkan jenis kelamin."
               >
-                <ResponsiveContainer width="100%" height={340}>
+                <p className="text-sm font-bold text-slate-800 mb-2">
+                  Distribusi Pekerjaan (&gt; 10.000 jiwa)
+                </p>
+                <ResponsiveContainer width="100%" height={350}>
                   <BarChart
                     data={pekerjaan.filter(p => p.total > 10000)}
                     layout="vertical"
-                    margin={{ top: 5, right: 20, left: 110, bottom: 5 }}
+                    margin={{ top: 8, right: 20, left: 110, bottom: 24 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis type="number" tickFormatter={v => (v / 1000).toFixed(0) + 'rb'} tick={{ fontSize: 12 }} />
-                    <YAxis type="category" dataKey="kategori" tick={{ fontSize: 12 }} width={110} />
-                    <Tooltip formatter={v => v.toLocaleString('id-ID')} />
-                    <Legend />
+                    <XAxis
+                      type="number"
+                      tickFormatter={v => (v / 1000).toFixed(0) + 'rb'}
+                      tick={{ fontSize: 12 }}
+                      label={{ value: 'Jumlah penduduk (jiwa)', position: 'insideBottom', offset: -14, fontSize: 11, fill: '#475569' }}
+                    />
+                    <YAxis
+                      type="category"
+                      dataKey="kategori"
+                      tick={{ fontSize: 12 }}
+                      width={110}
+                      label={{ value: 'Kategori pekerjaan', angle: -90, position: 'insideLeft', offset: -98, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
+                    />
+                    <Tooltip formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
+                    <Legend verticalAlign="top" height={28} />
                     <Bar dataKey="laki_laki" fill="#046161" name="Laki-laki" stackId="a" />
                     <Bar dataKey="perempuan" fill="#ec4899" name="Perempuan" stackId="a" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
+                <p className="text-[11px] text-slate-600 mt-1.5">
+                  Sumbu X menunjukkan jumlah penduduk (jiwa); sumbu Y menunjukkan kategori pekerjaan utama di Kabupaten Cilacap.
+                </p>
               </div>
 
               <div className="lg:col-span-6 overflow-x-auto rounded-2xl border border-[#046161]/20">

@@ -54,6 +54,22 @@ export const evaluasiModel = (kecamatan_id) =>
 export const evaluasiSemuaModel = () =>
   fetchAdmin('/admin/evaluasi-semua');
 
+export const hitungUlangEvaluasiCV = (kecamatan_id = null) =>
+  fetchAdmin('/admin/evaluasi-cv/hitung-ulang', {
+    method: 'POST',
+    body: JSON.stringify(kecamatan_id ? { kecamatan_id } : {}),
+  });
+
+export const getStatusEvaluasiCV = () =>
+  fetchAdmin('/admin/evaluasi-cv/status');
+
+// ─── Analisis Statistik (Outlier & ADF) ─────────────────────────────────────
+export const getAnalisisOutlier = () =>
+  fetchAdmin('/admin/analisis/outlier');
+
+export const getAnalisisAdf = () =>
+  fetchAdmin('/admin/analisis/adf');
+
 // ─── Unduh ───────────────────────────────────────────────────────────────────
 // Untuk download file, buka URL langsung (bukan fetch JSON)
 export const urlUnduhPrediksiCSV = (n_forecast = 6) =>

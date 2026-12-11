@@ -90,4 +90,9 @@
 .leaflet-container {
   font-family: var(--font-sans) !important;
   z-index: 0 !important;
+  background-color: #eef4f4 !important;
+}
+
+.peta-kec-selected {
+  filter: drop-shadow(0 5px 10px rgba(3, 59, 59, 0.55));
 }
