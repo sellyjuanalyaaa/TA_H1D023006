@@ -481,7 +481,7 @@ def generate_laporan_pdf(kecamatan_id=None, n_forecast=6):
             eval_rows = [
                 ['Metode', 'Parameter', 'MAE', 'RMSE', 'MAPE (%)', 'Status'],
                 [
-                    'ARIMA', pred['arima'].get('order', '-'),
+                    'ARIMA', pred['arima'].get('order_final', pred['arima'].get('order', '-')),
                     _fmt_float(pred['arima']['evaluasi']['MAE']),
                     _fmt_float(pred['arima']['evaluasi']['RMSE']),
                     f"{pred['arima']['evaluasi']['MAPE']}%",
@@ -681,20 +681,20 @@ def generate_laporan_pdf(kecamatan_id=None, n_forecast=6):
         aga_all = {a.kecamatan_id: a for a in KomposisiAgama.query.all()}
         if aga_all:
             story.append(Paragraph('5. Komposisi Agama (24 Kecamatan)', st['h2']))
-            aga_rows = [['Kecamatan', 'Islam', 'Kristen', 'Katolik', 'Hindu', 'Budha', 'Khonghucu', 'Total']]
+            aga_rows = [['Kecamatan', 'Islam', 'Kristen', 'Katolik', 'Hindu', 'Budha', 'Khonghucu', 'Kepercayaan', 'Total']]
             for k in semua_kec:
                 a = aga_all.get(k.id)
                 if not a:
                     continue
                 aga_rows.append([
                     k.nama_kecamatan, _fmt(a.islam), _fmt(a.kristen), _fmt(a.katolik),
-                    _fmt(a.hindu), _fmt(a.budha), _fmt(a.khonghucu), _fmt(a.total)
+                    _fmt(a.hindu), _fmt(a.budha), _fmt(a.khonghucu), _fmt(a.kepercayaan), _fmt(a.total)
                 ])
             story.append(_styled_table(
                 aga_rows,
-                col_widths=[3.3*cm, 2.3*cm, 2.0*cm, 2.0*cm, 1.9*cm, 1.9*cm, 2.1*cm, 2.5*cm],
-                align_right_cols=[1, 2, 3, 4, 5, 6, 7],
-                font_size=6.8
+                col_widths=[3.0*cm, 2.1*cm, 1.8*cm, 1.8*cm, 1.6*cm, 1.6*cm, 1.8*cm, 2.0*cm, 2.3*cm],
+                align_right_cols=[1, 2, 3, 4, 5, 6, 7, 8],
+                font_size=6.5
             ))
 
         # 6. Komposisi Pekerjaan Kabupaten

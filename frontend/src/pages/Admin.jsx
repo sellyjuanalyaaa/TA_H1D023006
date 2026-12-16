@@ -38,11 +38,22 @@ const API = 'http://localhost:5000/api';
 
 const fmt = (n) => (n ?? 0).toLocaleString('id-ID');
 
-async function downloadCsv(url, fallbackFilename) {
+async function adminFetch(url, options = {}, onUnauthorized = null) {
+  const res = await fetch(url, { credentials: 'include', ...options });
+  if (res.status === 401 && onUnauthorized) {
+    onUnauthorized();
+  }
+  return res;
+}
+
+async function downloadCsv(url, fallbackFilename, onUnauthorized = null) {
   const res = await fetch(url, { credentials: 'include' });
   if (!res.ok) {
     if (res.status === 401) {
-      throw new Error('Sesi admin habis atau belum login. Silakan login kembali.');
+      if (onUnauthorized) onUnauthorized();
+      const err = new Error('Sesi admin habis atau belum login. Silakan login kembali.');
+      err.status = 401;
+      throw err;
     }
     const err = await res.json().catch(() => null);
     throw new Error(err?.error || err?.message || `Gagal mengunduh CSV (${res.status})`);
@@ -79,6 +90,7 @@ function Badge({ children, color = 'blue' }) {
   const colors = {
     blue:  'bg-blue-100 text-blue-700 border-blue-200',
     green: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+    red:   'bg-red-100 text-red-700 border-red-200',
     gray:  'bg-slate-100 text-slate-700 border-slate-200',
   };
   return (
@@ -229,7 +241,7 @@ function Login({ onLogin }) {
 }
 
 
-function TabDataPenduduk({ kecamatanList }) {
+function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
   const [data, setData] = useState([]);
   const [filterKec, setFilterKec] = useState('');
   const [filterJenis, setFilterJenis] = useState('');
@@ -249,7 +261,8 @@ function TabDataPenduduk({ kecamatanList }) {
     try {
       const params = new URLSearchParams();
       if (filterKec)   params.append('kecamatan_id', filterKec);
-      const r = await fetch(`${API}/admin/data-penduduk?${params}`, { credentials: 'include' });
+      const r = await adminFetch(`${API}/admin/data-penduduk?${params}`, {}, onUnauthorized);
+      if (r.status === 401) return;
       const d = await r.json();
       let rows = d.data || [];
       if (filterJenis) rows = rows.filter(x => x.jenis_data === filterJenis);
@@ -274,11 +287,12 @@ function TabDataPenduduk({ kecamatanList }) {
     try {
       const isEdit = modal?.edit;
       const url = isEdit ? `${API}/admin/data-penduduk/${modal.edit.id}` : `${API}/admin/data-penduduk`;
-      const r = await fetch(url, {
-        method: isEdit ? 'PUT' : 'POST', credentials: 'include',
+      const r = await adminFetch(url, {
+        method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...form, kecamatan_id: Number(form.kecamatan_id), jumlah_penduduk: Number(form.jumlah_penduduk) }),
-      });
+      }, onUnauthorized);
+      if (r.status === 401) return;
       const d = await r.json();
       if (r.ok) { setAlert({ type: 'success', msg: d.message }); setModal(null); load(); }
       else setAlert({ type: 'error', msg: d.error });
@@ -287,7 +301,8 @@ function TabDataPenduduk({ kecamatanList }) {
 
   const hapus = async (id) => {
     if (!confirm('Hapus data ini?')) return;
-    const r = await fetch(`${API}/admin/data-penduduk/${id}`, { method: 'DELETE', credentials: 'include' });
+    const r = await adminFetch(`${API}/admin/data-penduduk/${id}`, { method: 'DELETE' }, onUnauthorized);
+    if (r.status === 401) return;
     const d = await r.json();
     if (r.ok) { setAlert({ type: 'success', msg: d.message }); load(); }
     else setAlert({ type: 'error', msg: d.error });
@@ -301,7 +316,8 @@ function TabDataPenduduk({ kecamatanList }) {
     try {
       const filename = await downloadCsv(
         urlUnduhDataCSV(filterKec || undefined),
-        'data_penduduk_cilacap.csv'
+        'data_penduduk_cilacap.csv',
+        onUnauthorized
       );
       setAlert({ type: 'success', msg: `Berhasil mengunduh ${filename}` });
     } catch (e) {
@@ -314,7 +330,7 @@ function TabDataPenduduk({ kecamatanList }) {
   const unduhTemplate = async () => {
     setDownloadingTemplate(true);
     try {
-      await downloadCsv(urlTemplateDataCSV(), 'template_import_data_penduduk.csv');
+      await downloadCsv(urlTemplateDataCSV(), 'template_import_data_penduduk.csv', onUnauthorized);
     } catch (e) {
       setImportResult({ type: 'error', msg: e.message || 'Gagal mengunduh template' });
     } finally {
@@ -341,6 +357,7 @@ function TabDataPenduduk({ kecamatanList }) {
       setImportFile(null);
       load();
     } catch (e) {
+      if (e.status === 401 && onUnauthorized) { onUnauthorized(); return; }
       setImportResult({ type: 'error', msg: e.message || 'Gagal mengimport CSV' });
     } finally {
       setImportingCsv(false);
@@ -438,7 +455,7 @@ function TabDataPenduduk({ kecamatanList }) {
       {modal && (
         <Modal title={modal === 'tambah' ? 'Tambah Data Penduduk' : 'Edit Data Penduduk'} onClose={() => setModal(null)}>
           <FormField label="Kecamatan">
-            <select className={inputClass} value={form.kecamatan_id} onChange={e => setForm(p => ({ ...p, kecamatan_id: e.target.value }))}>
+            <select className={inputClass} value={form.kecamatan_id} disabled={modal !== 'tambah'} onChange={e => setForm(p => ({ ...p, kecamatan_id: e.target.value }))}>
               <option value="">Pilih kecamatan</option>
               {kecamatanList.map(k => <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>)}
             </select>
@@ -562,7 +579,7 @@ function TabDataPenduduk({ kecamatanList }) {
 }
 
 
-function TabDinamika({ kecamatanList }) {
+function TabDinamika({ kecamatanList, onUnauthorized }) {
   const [data, setData] = useState([]);
   const [filterKec, setFilterKec] = useState('');
   const [modal, setModal] = useState(null);
@@ -574,7 +591,8 @@ function TabDinamika({ kecamatanList }) {
     setLoading(true);
     try {
       const params = filterKec ? `?kecamatan_id=${filterKec}` : '';
-      const r = await fetch(`${API}/admin/dinamika${params}`, { credentials: 'include' });
+      const r = await adminFetch(`${API}/admin/dinamika${params}`, {}, onUnauthorized);
+      if (r.status === 401) return;
       const d = await r.json();
       setData(d.data || []);
     } catch { setAlert({ type: 'error', msg: 'Gagal memuat data' }); }
@@ -592,11 +610,12 @@ function TabDinamika({ kecamatanList }) {
     try {
       const isEdit = modal?.edit;
       const url = isEdit ? `${API}/admin/dinamika/${modal.edit.id}` : `${API}/admin/dinamika`;
-      const r = await fetch(url, {
-        method: isEdit ? 'PUT' : 'POST', credentials: 'include',
+      const r = await adminFetch(url, {
+        method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...form, kecamatan_id: Number(form.kecamatan_id) }),
-      });
+      }, onUnauthorized);
+      if (r.status === 401) return;
       const d = await r.json();
       if (r.ok) { setAlert({ type: 'success', msg: d.message }); setModal(null); load(); }
       else setAlert({ type: 'error', msg: d.error });
@@ -605,7 +624,8 @@ function TabDinamika({ kecamatanList }) {
 
   const hapus = async (id) => {
     if (!confirm('Hapus data ini?')) return;
-    const r = await fetch(`${API}/admin/dinamika/${id}`, { method: 'DELETE', credentials: 'include' });
+    const r = await adminFetch(`${API}/admin/dinamika/${id}`, { method: 'DELETE' }, onUnauthorized);
+    if (r.status === 401) return;
     const d = await r.json();
     if (r.ok) { setAlert({ type: 'success', msg: d.message }); load(); }
     else setAlert({ type: 'error', msg: d.error });
@@ -681,7 +701,7 @@ function TabDinamika({ kecamatanList }) {
       {modal && (
         <Modal title={modal === 'tambah' ? 'Tambah Dinamika Kependudukan' : 'Edit Dinamika Kependudukan'} onClose={() => setModal(null)}>
           <FormField label="Kecamatan">
-            <select className={inputClass} value={form.kecamatan_id} onChange={e => setForm(p => ({ ...p, kecamatan_id: e.target.value }))}>
+            <select className={inputClass} value={form.kecamatan_id} disabled={modal !== 'tambah'} onChange={e => setForm(p => ({ ...p, kecamatan_id: e.target.value }))}>
               <option value="">Pilih kecamatan</option>
               {kecamatanList.map(k => <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>)}
             </select>
@@ -717,7 +737,7 @@ function TabDinamika({ kecamatanList }) {
 }
 
 
-function TabAgama({ kecamatanList }) {
+function TabAgama({ kecamatanList, onUnauthorized }) {
   const [data, setData] = useState([]);
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState({});
@@ -729,7 +749,8 @@ function TabAgama({ kecamatanList }) {
   const load = async () => {
     setLoading(true);
     try {
-      const r = await fetch(`${API}/admin/agama`, { credentials: 'include' });
+      const r = await adminFetch(`${API}/admin/agama`, {}, onUnauthorized);
+      if (r.status === 401) return;
       const d = await r.json();
       setData(d.data || []);
     } catch { setAlert({ type: 'error', msg: 'Gagal memuat data' }); }
@@ -748,11 +769,12 @@ function TabAgama({ kecamatanList }) {
     try {
       const isEdit = modal?.edit;
       const url = isEdit ? `${API}/admin/agama/${modal.edit.id}` : `${API}/admin/agama`;
-      const r = await fetch(url, {
-        method: isEdit ? 'PUT' : 'POST', credentials: 'include',
+      const r = await adminFetch(url, {
+        method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...form, kecamatan_id: Number(form.kecamatan_id), total: totalForm }),
-      });
+      }, onUnauthorized);
+      if (r.status === 401) return;
       const d = await r.json();
       if (r.ok) { setAlert({ type: 'success', msg: d.message }); setModal(null); load(); }
       else setAlert({ type: 'error', msg: d.error });
@@ -761,7 +783,8 @@ function TabAgama({ kecamatanList }) {
 
   const hapus = async (id) => {
     if (!confirm('Hapus data ini?')) return;
-    const r = await fetch(`${API}/admin/agama/${id}`, { method: 'DELETE', credentials: 'include' });
+    const r = await adminFetch(`${API}/admin/agama/${id}`, { method: 'DELETE' }, onUnauthorized);
+    if (r.status === 401) return;
     const d = await r.json();
     if (r.ok) { setAlert({ type: 'success', msg: d.message }); load(); }
     else setAlert({ type: 'error', msg: d.error });
@@ -822,7 +845,7 @@ function TabAgama({ kecamatanList }) {
       {modal && (
         <Modal title={modal === 'tambah' ? 'Tambah Komposisi Agama' : 'Edit Komposisi Agama'} onClose={() => setModal(null)}>
           <FormField label="Kecamatan">
-            <select className={inputClass} value={form.kecamatan_id} onChange={e => setForm(p => ({ ...p, kecamatan_id: e.target.value }))}>
+            <select className={inputClass} value={form.kecamatan_id} disabled={modal !== 'tambah'} onChange={e => setForm(p => ({ ...p, kecamatan_id: e.target.value }))}>
               <option value="">Pilih kecamatan</option>
               {kecamatanList.map(k => <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>)}
             </select>
@@ -854,7 +877,7 @@ function TabAgama({ kecamatanList }) {
 }
 
 
-function TabUsia({ kecamatanList }) {
+function TabUsia({ kecamatanList, onUnauthorized }) {
   const [data, setData] = useState([]);
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState({});
@@ -872,7 +895,8 @@ function TabUsia({ kecamatanList }) {
   const load = async () => {
     setLoading(true);
     try {
-      const r = await fetch(`${API}/admin/usia`, { credentials: 'include' });
+      const r = await adminFetch(`${API}/admin/usia`, {}, onUnauthorized);
+      if (r.status === 401) return;
       const d = await r.json();
       setData(d.data || []);
     } catch { setAlert({ type: 'error', msg: 'Gagal memuat data' }); }
@@ -892,11 +916,12 @@ function TabUsia({ kecamatanList }) {
     try {
       const isEdit = modal?.edit;
       const url = isEdit ? `${API}/admin/usia/${modal.edit.id}` : `${API}/admin/usia`;
-      const r = await fetch(url, {
-        method: isEdit ? 'PUT' : 'POST', credentials: 'include',
+      const r = await adminFetch(url, {
+        method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...form, kecamatan_id: Number(form.kecamatan_id), total: totalUsia }),
-      });
+      }, onUnauthorized);
+      if (r.status === 401) return;
       const d = await r.json();
       if (r.ok) { setAlert({ type: 'success', msg: d.message }); setModal(null); load(); }
       else setAlert({ type: 'error', msg: d.error });
@@ -905,7 +930,8 @@ function TabUsia({ kecamatanList }) {
 
   const hapus = async (id) => {
     if (!confirm('Hapus data ini?')) return;
-    const r = await fetch(`${API}/admin/usia/${id}`, { method: 'DELETE', credentials: 'include' });
+    const r = await adminFetch(`${API}/admin/usia/${id}`, { method: 'DELETE' }, onUnauthorized);
+    if (r.status === 401) return;
     const d = await r.json();
     if (r.ok) { setAlert({ type: 'success', msg: d.message }); load(); }
     else setAlert({ type: 'error', msg: d.error });
@@ -951,7 +977,17 @@ function TabUsia({ kecamatanList }) {
                 <td className="px-3.5 py-2.5 font-bold text-slate-900">{fmt(row.total)}</td>
                 <td className="px-3.5 py-2.5">
                   <div className="flex items-center gap-1.5">
-                    <button className={btnSecondaryClass} onClick={() => { setForm({ ...row }); setModal({ edit: row }); }}>
+                    <button
+                      className={btnSecondaryClass}
+                      onClick={() => {
+                        setForm({
+                          ...row,
+                          jenis_kelamin_l: row.laki_laki ?? row.jenis_kelamin_l ?? 0,
+                          jenis_kelamin_p: row.perempuan ?? row.jenis_kelamin_p ?? 0,
+                        });
+                        setModal({ edit: row });
+                      }}
+                    >
                       <Pencil className="w-3 h-3" /> Edit
                     </button>
                     <button className={btnDangerClass} onClick={() => hapus(row.id)}>
@@ -968,7 +1004,7 @@ function TabUsia({ kecamatanList }) {
       {modal && (
         <Modal title={modal === 'tambah' ? 'Tambah Data Demografis Usia' : 'Edit Data Demografis Usia'} onClose={() => setModal(null)}>
           <FormField label="Kecamatan">
-            <select className={inputClass} value={form.kecamatan_id} onChange={e => setForm(p => ({ ...p, kecamatan_id: e.target.value }))}>
+            <select className={inputClass} value={form.kecamatan_id} disabled={modal !== 'tambah'} onChange={e => setForm(p => ({ ...p, kecamatan_id: e.target.value }))}>
               <option value="">Pilih kecamatan</option>
               {kecamatanList.map(k => <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>)}
             </select>
@@ -1001,7 +1037,7 @@ function TabUsia({ kecamatanList }) {
 
 
 // Data pekerjaan bersifat tingkat kabupaten (bukan per kecamatan).
-function TabPekerjaan() {
+function TabPekerjaan({ onUnauthorized }) {
   const [data, setData] = useState([]);
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState({});
@@ -1011,7 +1047,8 @@ function TabPekerjaan() {
   const load = async () => {
     setLoading(true);
     try {
-      const r = await fetch(`${API}/admin/pekerjaan`, { credentials: 'include' });
+      const r = await adminFetch(`${API}/admin/pekerjaan`, {}, onUnauthorized);
+      if (r.status === 401) return;
       const d = await r.json();
       setData(d.data || []);
     } catch { setAlert({ type: 'error', msg: 'Gagal memuat data' }); }
@@ -1028,11 +1065,12 @@ function TabPekerjaan() {
     try {
       const isEdit = modal?.edit;
       const url = isEdit ? `${API}/admin/pekerjaan/${modal.edit.id}` : `${API}/admin/pekerjaan`;
-      const r = await fetch(url, {
-        method: isEdit ? 'PUT' : 'POST', credentials: 'include',
+      const r = await adminFetch(url, {
+        method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...form, total: totalForm }),
-      });
+      }, onUnauthorized);
+      if (r.status === 401) return;
       const d = await r.json();
       if (r.ok) { setAlert({ type: 'success', msg: d.message }); setModal(null); load(); }
       else setAlert({ type: 'error', msg: d.error });
@@ -1041,7 +1079,8 @@ function TabPekerjaan() {
 
   const hapus = async (id) => {
     if (!confirm('Hapus data ini?')) return;
-    const r = await fetch(`${API}/admin/pekerjaan/${id}`, { method: 'DELETE', credentials: 'include' });
+    const r = await adminFetch(`${API}/admin/pekerjaan/${id}`, { method: 'DELETE' }, onUnauthorized);
+    if (r.status === 401) return;
     const d = await r.json();
     if (r.ok) { setAlert({ type: 'success', msg: d.message }); load(); }
     else setAlert({ type: 'error', msg: d.error });
@@ -1314,7 +1353,7 @@ function BoxplotOutlierChart({ items }) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // TAB 6: EVALUASI MODEL (TIME SERIES CROSS-VALIDATION), ADF, & OUTLIER
 // ═══════════════════════════════════════════════════════════════════════════════
-function TabEvaluasiCV() {
+function TabEvaluasiCV({ onUnauthorized }) {
   const [subTab, setSubTab] = useState('cv');
   const [rows, setRows] = useState([]);
   const [meta, setMeta] = useState({ total: 0, terhitung: 0, belum_dihitung_total: 0 });
@@ -1330,6 +1369,14 @@ function TabEvaluasiCV() {
   const [outlierData, setOutlierData] = useState(null);
   const [loadingOutlier, setLoadingOutlier] = useState(false);
 
+  const handleAuthErr = (e) => {
+    if (e?.status === 401 && onUnauthorized) {
+      onUnauthorized();
+      return true;
+    }
+    return false;
+  };
+
   const loadData = async () => {
     setLoading(true);
     try {
@@ -1341,6 +1388,7 @@ function TabEvaluasiCV() {
         belum_dihitung_total: res.belum_dihitung_total || 0,
       });
     } catch (e) {
+      if (handleAuthErr(e)) return;
       setAlert({ type: 'error', msg: e.message || 'Gagal memuat evaluasi CV' });
     } finally {
       setLoading(false);
@@ -1352,7 +1400,8 @@ function TabEvaluasiCV() {
       const res = await getStatusEvaluasiCV();
       setJobStatus(res.status || null);
       return res.status || null;
-    } catch {
+    } catch (e) {
+      handleAuthErr(e);
       return null;
     }
   };
@@ -1363,6 +1412,7 @@ function TabEvaluasiCV() {
       const res = await getAnalisisAdf();
       setAdfData(res);
     } catch (e) {
+      if (handleAuthErr(e)) return;
       setAlert({ type: 'error', msg: e.message || 'Gagal memuat uji ADF' });
     } finally {
       setLoadingAdf(false);
@@ -1375,6 +1425,7 @@ function TabEvaluasiCV() {
       const res = await getAnalisisOutlier();
       setOutlierData(res);
     } catch (e) {
+      if (handleAuthErr(e)) return;
       setAlert({ type: 'error', msg: e.message || 'Gagal memuat analisis outlier' });
     } finally {
       setLoadingOutlier(false);
@@ -1408,8 +1459,14 @@ function TabEvaluasiCV() {
     try {
       const res = await hitungUlangEvaluasiCV(kecamatanId);
       setJobStatus(res.status || null);
-      setAlert({ type: 'success', msg: res.message || 'Hitung ulang evaluasi CV dimulai.' });
+      setAlert({
+        type: 'success',
+        msg: res.queued
+          ? (res.message || 'Permintaan hitung ulang dimasukkan ke antrean.')
+          : (res.message || 'Hitung ulang evaluasi CV dimulai.'),
+      });
     } catch (e) {
+      if (handleAuthErr(e)) return;
       setAlert({ type: 'error', msg: e.message || 'Gagal memulai hitung ulang evaluasi.' });
     } finally {
       setStarting(false);
@@ -1425,6 +1482,7 @@ function TabEvaluasiCV() {
       loadData();
     } catch (e) {
       setDetail(null);
+      if (handleAuthErr(e)) return;
       setAlert({ type: 'error', msg: e.message || 'Gagal memuat detail fold evaluasi.' });
     } finally {
       setLoadingDetail(false);
@@ -1470,12 +1528,14 @@ function TabEvaluasiCV() {
           <button
             type="button"
             onClick={() => handleHitungUlang(null)}
-            disabled={starting || jobStatus?.running}
+            disabled={starting}
             className="inline-flex items-center gap-1.5 bg-[#046161] hover:bg-[#034A4A] disabled:opacity-50 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-xs transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${(starting || jobStatus?.running) ? 'animate-spin' : ''}`} />
             {jobStatus?.running
-              ? `Menghitung (${jobStatus.selesai}/${jobStatus.total})...`
+              ? (jobStatus.queued
+                ? `Antrean aktif (${jobStatus.selesai}/${jobStatus.total})...`
+                : `Menghitung (${jobStatus.selesai}/${jobStatus.total}) — Klik untuk antrekan`)
               : 'Hitung ulang evaluasi'}
           </button>
         )}
@@ -1504,6 +1564,11 @@ function TabEvaluasiCV() {
             <div className="px-4 py-3 rounded-xl border border-teal-200 bg-teal-50 text-teal-900 text-xs flex flex-wrap items-center justify-between gap-2">
               <span>
                 Sedang memproses <strong>{jobStatus.sedang_diproses || '...'}</strong> ({jobStatus.selesai}/{jobStatus.total} selesai)
+                {jobStatus.queued && (
+                  <span className="ml-2 font-bold text-amber-800">
+                    • Permintaan berikutnya dalam antrean ({jobStatus.antrean === 'semua' ? 'semua kecamatan' : `${jobStatus.antrean} kecamatan`})
+                  </span>
+                )}
               </span>
               <span className="font-bold">
                 {jobStatus.total > 0 ? Math.round((jobStatus.selesai / jobStatus.total) * 100) : 0}%
@@ -1815,7 +1880,8 @@ export default function Admin() {
     try {
       const filename = await downloadCsv(
         urlUnduhPrediksiCSV(6),
-        'prediksi_penduduk_cilacap.csv'
+        'prediksi_penduduk_cilacap.csv',
+        () => setIsAdmin(false)
       );
       setPrediksiAlert({ type: 'success', msg: `Berhasil mengunduh ${filename}` });
     } catch (e) {
@@ -1921,12 +1987,12 @@ export default function Admin() {
         </div>
 
         <div className="bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 shadow-xs">
-          {tab === 'penduduk'  && <TabDataPenduduk kecamatanList={kecamatanList} />}
-          {tab === 'dinamika'  && <TabDinamika kecamatanList={kecamatanList} />}
-          {tab === 'agama'     && <TabAgama kecamatanList={kecamatanList} />}
-          {tab === 'usia'      && <TabUsia kecamatanList={kecamatanList} />}
-          {tab === 'pekerjaan' && <TabPekerjaan />}
-          {tab === 'evaluasi'  && <TabEvaluasiCV />}
+          {tab === 'penduduk'  && <TabDataPenduduk kecamatanList={kecamatanList} onUnauthorized={() => setIsAdmin(false)} />}
+          {tab === 'dinamika'  && <TabDinamika kecamatanList={kecamatanList} onUnauthorized={() => setIsAdmin(false)} />}
+          {tab === 'agama'     && <TabAgama kecamatanList={kecamatanList} onUnauthorized={() => setIsAdmin(false)} />}
+          {tab === 'usia'      && <TabUsia kecamatanList={kecamatanList} onUnauthorized={() => setIsAdmin(false)} />}
+          {tab === 'pekerjaan' && <TabPekerjaan onUnauthorized={() => setIsAdmin(false)} />}
+          {tab === 'evaluasi'  && <TabEvaluasiCV onUnauthorized={() => setIsAdmin(false)} />}
         </div>
       </div>
     </div>

@@ -10,7 +10,9 @@ const fetchAdmin = async (path, options = {}) => {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || err.message || 'Request gagal');
+    const error = new Error(err.error || err.message || 'Request gagal');
+    error.status = res.status;
+    throw error;
   }
   return res.json();
 };
@@ -91,10 +93,13 @@ export const importDataPendudukCSV = async (file) => {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401) {
-      throw new Error('Sesi admin habis atau belum login. Silakan login kembali.');
-    }
-    throw new Error(data.error || data.message || `Gagal mengimport CSV (${res.status})`);
+    const error = new Error(
+      res.status === 401
+        ? 'Sesi admin habis atau belum login. Silakan login kembali.'
+        : (data.error || data.message || `Gagal mengimport CSV (${res.status})`)
+    );
+    error.status = res.status;
+    throw error;
   }
   return data;
 };

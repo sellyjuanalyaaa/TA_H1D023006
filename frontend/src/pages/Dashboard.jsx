@@ -88,23 +88,53 @@ export default function Dashboard() {
     setLoading(true);
     setError(null);
 
-    Promise.all([
+    const kecFound = kecamatan.find(k => String(k.id) === String(kecId));
+    if (kecFound) setNamaKec(kecFound.nama_kecamatan);
+
+    Promise.allSettled([
       axios.get(`${API}/api/dinamika/${kecId}`),
       axios.get(`${API}/api/demografis/${kecId}`),
       axios.get(`${API}/api/agama/${kecId}`),
     ]).then(([resDin, resDem, resAga]) => {
-      setNamaKec(resDin.data.nama_kecamatan);
-      let data = resDin.data.data;
-      if (tahun) data = data.filter(d => d.tahun === parseInt(tahun));
-      setDinamika(data);
-      setDemografis(resDem.data);
-      setAgama(resAga.data);
-      setLoading(false);
-    }).catch(() => {
-      setError('Gagal memuat data demografi kecamatan. Pastikan server backend berjalan.');
+      const allFailed =
+        resDin.status === 'rejected' &&
+        resDem.status === 'rejected' &&
+        resAga.status === 'rejected';
+
+      if (allFailed) {
+        setDinamika([]);
+        setDemografis(null);
+        setAgama(null);
+        setError('Gagal memuat data demografi kecamatan. Pastikan server backend berjalan.');
+        setLoading(false);
+        return;
+      }
+
+      if (!kecFound) {
+        const fallbackName =
+          (resDin.status === 'fulfilled' && resDin.value.data?.nama_kecamatan) ||
+          (resDem.status === 'fulfilled' && resDem.value.data?.nama_kecamatan) ||
+          (resAga.status === 'fulfilled' && resAga.value.data?.nama_kecamatan) ||
+          '';
+        if (fallbackName) setNamaKec(fallbackName);
+      }
+
+      if (resDin.status === 'fulfilled') {
+        let data = resDin.value.data?.data || [];
+        if (tahun) data = data.filter(d => d.tahun === parseInt(tahun));
+        setDinamika(data);
+      } else {
+        setDinamika([]);
+      }
+
+      setDemografis(resDem.status === 'fulfilled' ? resDem.value.data : null);
+      setAgama(resAga.status === 'fulfilled' ? resAga.value.data : null);
       setLoading(false);
     });
   };
+
+  const displayNamaKec =
+    kecamatan.find(k => String(k.id) === String(selectedKec))?.nama_kecamatan || namaKec;
 
   useEffect(() => {
     loadKecamatanData(selectedKec, selectedTahun);
@@ -416,7 +446,7 @@ export default function Dashboard() {
                 <div className="flex items-center gap-2.5">
                   <MapPin className="w-5 h-5 text-[#E5D7AE]" aria-hidden="true" />
                   <h3 className="text-base sm:text-lg font-extrabold tracking-tight">
-                    Kecamatan {namaKec} ({selectedTahun ? `Tahun ${selectedTahun}` : '2017 s/d 2025'})
+                    Kecamatan {displayNamaKec} ({selectedTahun ? `Tahun ${selectedTahun}` : '2017 s/d 2025'})
                   </h3>
                 </div>
                 <span className="text-xs font-semibold px-3 py-1 rounded-lg bg-white/15 text-[#E5D7AE]">
@@ -538,19 +568,30 @@ export default function Dashboard() {
                     </table>
                   </div>
                 )}
+                {dinamika.length === 0 && (
+                  <p className="text-sm text-slate-500 py-4 text-center">
+                    Data dinamika kependudukan belum tersedia untuk kecamatan ini.
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                {demografis && (
-                  <div className="lg:col-span-7 bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 shadow-xs space-y-5">
-                    <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                      <span className="w-7 h-7 rounded-full bg-[#046161] text-white text-xs font-extrabold flex items-center justify-center">
-                        2
-                      </span>
-                      <h4 className="text-base font-extrabold text-[#046161]">
-                        Komposisi Usia Penduduk
-                      </h4>
-                    </div>
+                <div className="lg:col-span-7 bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 shadow-xs space-y-5">
+                  <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                    <span className="w-7 h-7 rounded-full bg-[#046161] text-white text-xs font-extrabold flex items-center justify-center">
+                      2
+                    </span>
+                    <h4 className="text-base font-extrabold text-[#046161]">
+                      Komposisi Usia Penduduk
+                    </h4>
+                  </div>
+
+                  {!demografis ? (
+                    <p className="text-sm text-slate-500 py-6 text-center">
+                      Data komposisi usia belum tersedia untuk kecamatan ini.
+                    </p>
+                  ) : (
+                    <>
 
                     {/* Ringkasan visual ala referensi: Rasio Gender & Usia Produktif */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -638,19 +679,25 @@ export default function Dashboard() {
                         ))}
                       </div>
                     </div>
-                  </div>
-                )}
+                    </>
+                  )}
+                </div>
 
-                {agama && (
-                  <div className="lg:col-span-5 bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 shadow-xs space-y-5">
-                    <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                      <span className="w-7 h-7 rounded-full bg-[#046161] text-white text-xs font-extrabold flex items-center justify-center">
-                        3
-                      </span>
-                      <h4 className="text-base font-extrabold text-[#046161]">
-                        Komposisi Agama
-                      </h4>
-                    </div>
+                <div className="lg:col-span-5 bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 shadow-xs space-y-5">
+                  <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                    <span className="w-7 h-7 rounded-full bg-[#046161] text-white text-xs font-extrabold flex items-center justify-center">
+                      3
+                    </span>
+                    <h4 className="text-base font-extrabold text-[#046161]">
+                      Komposisi Agama
+                    </h4>
+                  </div>
+
+                  {!agama ? (
+                    <p className="text-sm text-slate-500 py-6 text-center">
+                      Data komposisi agama belum tersedia untuk kecamatan ini.
+                    </p>
+                  ) : (
 
                     <div className="flex flex-col items-center gap-5">
                       <div className="flex flex-col items-center">
@@ -702,8 +749,8 @@ export default function Dashboard() {
                         ))}
                       </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </div>
           )}

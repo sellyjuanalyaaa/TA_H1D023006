@@ -1,5 +1,6 @@
 import io
 import csv
+import re
 from functools import wraps
 from flask import Blueprint, request, jsonify, session, make_response, current_app
 from extensions import db
@@ -55,32 +56,81 @@ def get_all_data():
     return jsonify({'success': True, 'data': result})
 
 
+def _parse_int_strict(val):
+    if isinstance(val, bool) or val is None:
+        raise ValueError
+    if isinstance(val, int):
+        return val
+    if isinstance(val, str):
+        s = val.strip()
+        if re.fullmatch(r'-?\d+', s):
+            return int(s)
+    raise ValueError
+
+
+def _validasi_data_penduduk(semester, tahun, jumlah_penduduk):
+    try:
+        sem = _parse_int_strict(semester)
+        if sem not in (1, 2):
+            raise ValueError
+    except ValueError:
+        return None, 'Semester harus 1 atau 2'
+
+    try:
+        thn = _parse_int_strict(tahun)
+        if thn < 2000 or thn > 2100:
+            raise ValueError
+    except ValueError:
+        return None, 'Tahun harus bilangan bulat antara 2000 sampai 2100'
+
+    try:
+        jp = _parse_int_strict(jumlah_penduduk)
+        if jp <= 0:
+            raise ValueError
+    except ValueError:
+        return None, 'Jumlah penduduk harus bilangan bulat > 0'
+
+    return (sem, thn, jp), None
+
+
 @admin_bp.route('/data-penduduk', methods=['POST'])
 @admin_required
 def tambah_data():
     Kecamatan, DataPenduduk = get_models()
-    body = request.get_json()
+    body = request.get_json() or {}
     required = ['kecamatan_id', 'semester', 'tahun', 'jumlah_penduduk']
     for field in required:
         if field not in body:
             return jsonify({'error': f'Field {field} wajib diisi'}), 400
 
+    try:
+        kec_id = _parse_int_strict(body['kecamatan_id'])
+    except ValueError:
+        return jsonify({'error': 'kecamatan_id tidak valid'}), 400
+
+    parsed, err = _validasi_data_penduduk(
+        body['semester'], body['tahun'], body['jumlah_penduduk']
+    )
+    if err:
+        return jsonify({'error': err}), 400
+    semester, tahun, jumlah_penduduk = parsed
+
     existing = DataPenduduk.query.filter_by(
-        kecamatan_id=body['kecamatan_id'],
-        semester=body['semester'],
-        tahun=body['tahun']
+        kecamatan_id=kec_id,
+        semester=semester,
+        tahun=tahun
     ).first()
     if existing:
         return jsonify({'error': 'Data untuk kecamatan, semester, dan tahun tersebut sudah ada'}), 409
 
-    kec = Kecamatan.query.get(body['kecamatan_id'])
+    kec = Kecamatan.query.get(kec_id)
     baru = DataPenduduk(
-        kecamatan_id=body['kecamatan_id'],
+        kecamatan_id=kec_id,
         nama_kecamatan=kec.nama_kecamatan if kec else None,
-        periode=f"sem{body['semester']}-{body['tahun']}",
-        semester=body['semester'],
-        tahun=body['tahun'],
-        jumlah_penduduk=body['jumlah_penduduk'],
+        periode=f"sem{semester}-{tahun}",
+        semester=semester,
+        tahun=tahun,
+        jumlah_penduduk=jumlah_penduduk,
         jenis_data='testing',
     )
     db.session.add(baru)
@@ -94,15 +144,30 @@ def tambah_data():
 def update_data(id):
     Kecamatan, DataPenduduk = get_models()
     record = DataPenduduk.query.get_or_404(id)
-    body = request.get_json()
-    if 'jumlah_penduduk' in body:
-        record.jumlah_penduduk = body['jumlah_penduduk']
-    if 'semester' in body:
-        record.semester = body['semester']
-    if 'tahun' in body:
-        record.tahun = body['tahun']
-    if 'semester' in body or 'tahun' in body:
-        record.periode = f"sem{record.semester}-{record.tahun}"
+    body = request.get_json() or {}
+
+    semester_raw = body['semester'] if 'semester' in body else record.semester
+    tahun_raw = body['tahun'] if 'tahun' in body else record.tahun
+    jp_raw = body['jumlah_penduduk'] if 'jumlah_penduduk' in body else record.jumlah_penduduk
+
+    parsed, err = _validasi_data_penduduk(semester_raw, tahun_raw, jp_raw)
+    if err:
+        return jsonify({'error': err}), 400
+    semester, tahun, jumlah_penduduk = parsed
+
+    duplicate = DataPenduduk.query.filter(
+        DataPenduduk.kecamatan_id == record.kecamatan_id,
+        DataPenduduk.semester == semester,
+        DataPenduduk.tahun == tahun,
+        DataPenduduk.id != record.id,
+    ).first()
+    if duplicate:
+        return jsonify({'error': 'Data untuk kecamatan, semester, dan tahun tersebut sudah ada'}), 409
+
+    record.semester = semester
+    record.tahun = tahun
+    record.jumlah_penduduk = jumlah_penduduk
+    record.periode = f"sem{record.semester}-{record.tahun}"
     db.session.commit()
     start_recompute_job(current_app._get_current_object(), [record.kecamatan_id])
     return jsonify({'success': True, 'message': 'Data berhasil diperbarui', 'data': record.to_dict()})
@@ -484,9 +549,10 @@ def hitung_ulang_evaluasi_cv():
         return jsonify({
             'success': True,
             'already_running': True,
-            'message': 'Proses hitung ulang evaluasi CV sedang berjalan.',
+            'queued': True,
+            'message': 'Proses hitung ulang sedang berjalan. Permintaan Anda dimasukkan ke antrean dan akan dijalankan berikutnya.',
             'status': status,
-        }), 200
+        }), 202
 
     return jsonify({
         'success': True,
@@ -625,8 +691,6 @@ def template_data_csv():
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(['Kecamatan', 'Semester', 'Tahun', 'Jumlah Penduduk', 'Jenis Data'])
-    writer.writerow(['Kedungreja', 2, 2026, 95200, 'testing'])
-    writer.writerow(['Kesugihan', 2, 2026, 144500, 'testing'])
 
     output.seek(0)
     response = make_response(output.getvalue().encode('utf-8-sig'))
@@ -768,12 +832,16 @@ def import_data_csv():
             continue
 
         try:
-            jp_raw = (norm.get('jumlah penduduk') or norm.get('jumlah_penduduk') or '').replace('.', '').replace(',', '').strip()
-            jumlah_penduduk = int(jp_raw)
+            jp_raw = (norm.get('jumlah penduduk') or norm.get('jumlah_penduduk') or '').strip()
+            if not (re.fullmatch(r'\d+', jp_raw) or re.fullmatch(r'\d{1,3}(?:\.\d{3})+', jp_raw)):
+                raise ValueError
+            jumlah_penduduk = int(jp_raw.replace('.', ''))
             if jumlah_penduduk <= 0:
                 raise ValueError
         except ValueError:
-            gagal.append(f'Baris {idx}: Jumlah Penduduk harus angka > 0')
+            gagal.append(
+                f'Baris {idx}: Jumlah Penduduk "{jp_raw}" tidak valid (gunakan angka bulat polos seperti 95200 atau pemisah ribuan seperti 95.200)'
+            )
             continue
 
         imported_periods_by_kec.setdefault(kec_id, set()).add((tahun, semester))

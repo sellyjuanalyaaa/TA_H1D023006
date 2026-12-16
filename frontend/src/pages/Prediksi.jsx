@@ -57,7 +57,7 @@ function Prediksi() {
         })
         .catch(err => {
           console.error(err);
-          setError('Gagal memuat prediksi. Pastikan server backend berjalan.');
+          setError(err.response?.data?.error || 'Gagal memuat prediksi. Pastikan server backend berjalan.');
           setLoading(false);
         });
       return;
@@ -70,7 +70,7 @@ function Prediksi() {
       })
       .catch(err => {
         console.error(err);
-        setError('Gagal memuat prediksi. Pastikan server backend berjalan.');
+        setError(err.response?.data?.error || 'Gagal memuat prediksi. Pastikan server backend berjalan.');
         setLoading(false);
       });
   };
