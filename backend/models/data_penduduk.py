@@ -10,7 +10,6 @@ class DataPenduduk(db.Model):
     tahun            = db.Column(db.Integer, nullable=False)
     semester         = db.Column(db.Integer, nullable=False)
     jumlah_penduduk  = db.Column(db.Integer, nullable=False)
-    jenis_data       = db.Column(db.Enum('training', 'testing'), nullable=False)
 
     def to_dict(self):
         return {
@@ -20,6 +19,5 @@ class DataPenduduk(db.Model):
             'periode': self.periode,
             'tahun': self.tahun,
             'semester': self.semester,
-            'jumlah_penduduk': self.jumlah_penduduk,
-            'jenis_data': self.jenis_data
+            'jumlah_penduduk': self.jumlah_penduduk
         }

@@ -4,7 +4,7 @@ import re
 from functools import wraps
 from flask import Blueprint, request, jsonify, session, make_response, current_app
 from extensions import db
-from services.split import split_data, label_jenis_data
+from services.split import split_data
 from services.cv_cache import (
     get_cached_cv,
     get_or_compute_cv,
@@ -47,13 +47,7 @@ def get_all_data():
     if kecamatan_id:
         query = query.filter_by(kecamatan_id=kecamatan_id)
     data = query.all()
-    labels = label_jenis_data(data)
-    result = []
-    for d in data:
-        row = d.to_dict()
-        row['jenis_data'] = labels.get(d.id, 'training')
-        result.append(row)
-    return jsonify({'success': True, 'data': result})
+    return jsonify({'success': True, 'data': [d.to_dict() for d in data]})
 
 
 def _parse_int_strict(val):
@@ -131,7 +125,6 @@ def tambah_data():
         semester=semester,
         tahun=tahun,
         jumlah_penduduk=jumlah_penduduk,
-        jenis_data='testing',
     )
     db.session.add(baru)
     db.session.commit()
@@ -613,13 +606,12 @@ def unduh_data_csv():
         query = query.filter(DataPenduduk.kecamatan_id == kecamatan_id)
 
     rows = query.all()
-    labels = label_jenis_data([dp for dp, _ in rows])
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(['ID', 'Kecamatan', 'Semester', 'Tahun', 'Jumlah Penduduk', 'Jenis Data'])
+    writer.writerow(['ID', 'Kecamatan', 'Semester', 'Tahun', 'Jumlah Penduduk'])
     for dp, kec in rows:
         writer.writerow([dp.id, kec.nama_kecamatan, dp.semester, dp.tahun,
-                         dp.jumlah_penduduk, labels.get(dp.id, 'training')])
+                         dp.jumlah_penduduk])
 
     output.seek(0)
     response = make_response(output.getvalue().encode('utf-8-sig'))
@@ -690,7 +682,7 @@ def unduh_prediksi_csv():
 def template_data_csv():
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(['Kecamatan', 'Semester', 'Tahun', 'Jumlah Penduduk', 'Jenis Data'])
+    writer.writerow(['Kecamatan', 'Semester', 'Tahun', 'Jumlah Penduduk'])
 
     output.seek(0)
     response = make_response(output.getvalue().encode('utf-8-sig'))
@@ -861,7 +853,6 @@ def import_data_csv():
                 semester=semester,
                 tahun=tahun,
                 jumlah_penduduk=jumlah_penduduk,
-                jenis_data='testing',
             ))
             ditambahkan += 1
             affected_kec_ids.add(kec_id)

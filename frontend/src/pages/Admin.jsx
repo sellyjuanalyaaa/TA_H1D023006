@@ -244,7 +244,6 @@ function Login({ onLogin }) {
 function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
   const [data, setData] = useState([]);
   const [filterKec, setFilterKec] = useState('');
-  const [filterJenis, setFilterJenis] = useState('');
   const [modal, setModal] = useState(null); // null | 'tambah' | {edit}
   const [form, setForm] = useState({});
   const [alert, setAlert] = useState(null);
@@ -264,14 +263,12 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
       const r = await adminFetch(`${API}/admin/data-penduduk?${params}`, {}, onUnauthorized);
       if (r.status === 401) return;
       const d = await r.json();
-      let rows = d.data || [];
-      if (filterJenis) rows = rows.filter(x => x.jenis_data === filterJenis);
-      setData(rows);
+      setData(d.data || []);
     } catch { setAlert({ type: 'error', msg: 'Gagal memuat data' }); }
     finally { setLoading(false); }
   };
 
-  useEffect(() => { load(); }, [filterKec, filterJenis]);
+  useEffect(() => { load(); }, [filterKec]);
 
   const openTambah = () => {
     setForm({ kecamatan_id: '', semester: 1, tahun: new Date().getFullYear(), jumlah_penduduk: '' });
@@ -373,11 +370,6 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
           <option value="">Semua Kecamatan</option>
           {kecamatanList.map(k => <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>)}
         </select>
-        <select aria-label="Filter jenis data" className={`${inputClass} !w-44`} value={filterJenis} onChange={e => setFilterJenis(e.target.value)}>
-          <option value="">Semua Jenis</option>
-          <option value="training">Training</option>
-          <option value="testing">Testing</option>
-        </select>
         <button type="button" className={btnPrimaryClass} onClick={openTambah}>
           <Plus className="w-4 h-4" aria-hidden="true" />
           Tambah Data
@@ -414,7 +406,7 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
         <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
             <tr className="bg-[#046161] text-white">
-              {['ID','Kecamatan','Sem','Tahun','Jumlah Penduduk','Jenis','Aksi'].map(h => (
+              {['ID','Kecamatan','Sem','Tahun','Jumlah Penduduk','Aksi'].map(h => (
                 <th key={h} className="px-3.5 py-3 text-left text-xs font-bold uppercase tracking-wider whitespace-nowrap">
                   {h}
                 </th>
@@ -423,9 +415,9 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? (
-              <tr><td colSpan={7} className="p-8 text-center text-slate-500">Memuat...</td></tr>
+              <tr><td colSpan={6} className="p-8 text-center text-slate-500">Memuat...</td></tr>
             ) : data.length === 0 ? (
-              <tr><td colSpan={7} className="p-8 text-center text-slate-500">Belum ada data</td></tr>
+              <tr><td colSpan={6} className="p-8 text-center text-slate-500">Belum ada data</td></tr>
             ) : data.map((row, idx) => (
               <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'} hover:bg-[#046161]/5 transition-colors`}>
                 <td className="px-3.5 py-2.5 text-slate-500">{row.id}</td>
@@ -433,9 +425,6 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
                 <td className="px-3.5 py-2.5 text-slate-700">{row.semester}</td>
                 <td className="px-3.5 py-2.5 text-slate-700">{row.tahun}</td>
                 <td className="px-3.5 py-2.5 font-bold text-slate-900">{fmt(row.jumlah_penduduk)}</td>
-                <td className="px-3.5 py-2.5">
-                  <Badge color={row.jenis_data === 'training' ? 'blue' : 'green'}>{row.jenis_data}</Badge>
-                </td>
                 <td className="px-3.5 py-2.5">
                   <div className="flex items-center gap-1.5">
                     <button className={btnSecondaryClass} onClick={() => openEdit(row)}>
@@ -474,9 +463,6 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
           <FormField label="Jumlah Penduduk">
             <input className={inputClass} type="number" value={form.jumlah_penduduk} onChange={e => setForm(p => ({ ...p, jumlah_penduduk: e.target.value }))} />
           </FormField>
-          <p className="text-xs text-slate-600 mt-1">
-            Label <strong>training/testing</strong> ditentukan otomatis oleh sistem (4 periode terakhir per kecamatan = testing; mewakili fold terakhir pada Time Series Cross-Validation).
-          </p>
           <div className="flex justify-end gap-2.5 mt-6">
             <button className={btnSecondaryClass} onClick={() => setModal(null)}>Batal</button>
             <button className={btnPrimaryClass} onClick={simpan}>Simpan</button>
@@ -508,7 +494,7 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
                 </button>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Kolom wajib: <strong>Kecamatan, Semester, Tahun, Jumlah Penduduk</strong> (kolom <code>Jenis Data</code> opsional dan diabaikan karena ditentukan otomatis oleh sistem). Mendukung pemisah koma (<code>,</code>) maupun titik koma (<code>;</code>) dari Excel. Data dengan kecamatan, semester, dan tahun yang sama akan diperbarui otomatis.
+                Kolom wajib: <strong>Kecamatan, Semester, Tahun, Jumlah Penduduk</strong>. Mendukung pemisah koma (<code>,</code>) maupun titik koma (<code>;</code>) dari Excel. Data dengan kecamatan, semester, dan tahun yang sama akan diperbarui otomatis.
               </p>
             </div>
 

@@ -7,7 +7,6 @@ Aturan:
 - N_TEST periode terakhir adalah testing; semua periode sebelumnya adalah training.
 - Minimal N_TEST + MIN_TRAINING (14) periode agar model dapat dilatih dan dievaluasi (10 latih awal + 4 uji).
 """
-from collections import defaultdict
 
 N_TEST = 4
 MIN_TRAINING = 10
@@ -69,23 +68,3 @@ def split_data(records, n_test=N_TEST):
         )
 
     return ordered[:-n_test], ordered[-n_test:]
-
-
-def label_jenis_data(records, n_test=N_TEST):
-    """
-    Menghitung label 'training' / 'testing' secara dinamis per kecamatan berdasarkan aturan
-    (n_test periode terakhir = 'testing', sisanya = 'training').
-    Mengembalikan dict {record.id: 'training' | 'testing'}.
-    """
-    grouped = defaultdict(list)
-    for r in records:
-        grouped[r.kecamatan_id].append(r)
-
-    labels = {}
-    for kec_records in grouped.values():
-        ordered = sorted(kec_records, key=lambda r: (r.tahun, r.semester))
-        split_idx = max(0, len(ordered) - n_test)
-        for i, r in enumerate(ordered):
-            labels[r.id] = 'testing' if i >= split_idx else 'training'
-
-    return labels

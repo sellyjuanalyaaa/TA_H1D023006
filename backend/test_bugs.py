@@ -130,7 +130,7 @@ class BugFixTestCase(unittest.TestCase):
         text = res.data.decode('utf-8-sig')
         lines = [ln for ln in text.splitlines() if ln.strip()]
         self.assertEqual(len(lines), 1)
-        self.assertEqual(lines[0], 'Kecamatan,Semester,Tahun,Jumlah Penduduk,Jenis Data')
+        self.assertEqual(lines[0], 'Kecamatan,Semester,Tahun,Jumlah Penduduk')
 
     # ── Bug #5: Import CSV jumlah penduduk (polos & ribuan valid, tolak desimal)
     def test_05_import_csv_format_jumlah_penduduk(self):
