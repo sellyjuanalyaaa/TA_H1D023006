@@ -112,7 +112,7 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
 
   if (loadingProfil && !profil) {
     return (
-      <div className="mt-6 rounded-2xl border border-[#046161]/25 bg-[#F6F9F9] p-8 flex items-center justify-center gap-2.5 text-sm font-semibold text-[#046161]">
+      <div className="mt-6 rounded-2xl border border-[#1d4ed8]/25 bg-[#F8FAFC] p-8 flex items-center justify-center gap-2.5 text-sm font-semibold text-[#1d4ed8]">
         <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
         Memuat profil kecamatan...
       </div>
@@ -166,16 +166,16 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
   ];
 
   return (
-    <div className="mt-6 rounded-2xl border-2 border-[#046161]/30 bg-[#FAFCFC] p-5 sm:p-6 space-y-6 shadow-sm">
+    <div className="mt-6 rounded-2xl border-2 border-[#1d4ed8]/30 bg-[#F8FAFC] p-5 sm:p-6 space-y-6 shadow-sm">
       <div className="bg-batik-teal rounded-xl p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 mb-1">
             {kec.kode_wilayah && (
-              <span className="text-[11px] font-extrabold tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 text-[#E5D7AE]">
+              <span className="text-[11px] font-extrabold tracking-wider px-2.5 py-0.5 rounded-full bg-white/15 text-[#dbeafe]">
                 Kode {kec.kode_wilayah}
               </span>
             )}
-            <span className="text-[11px] font-semibold text-teal-100/85">
+            <span className="text-[11px] font-semibold text-blue-100/85">
               Profil Resmi Tahun 2025
             </span>
           </div>
@@ -183,8 +183,8 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
             Kecamatan {kec.nama_kecamatan}
           </h3>
           {kec.alamat_kantor && (
-            <p className="text-xs text-teal-100/90 mt-1 flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-[#E5D7AE] shrink-0" />
+            <p className="text-xs text-blue-100/90 mt-1 flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-[#dbeafe] shrink-0" />
               <span>{kec.alamat_kantor}</span>
             </p>
           )}
@@ -197,7 +197,7 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
             </span>
           )}
           {kec.jumlah_rt != null && kec.jumlah_rw != null && (
-            <span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-bold text-[#E5D7AE]">
+            <span className="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-bold text-[#dbeafe]">
               {kec.jumlah_rt} RT · {kec.jumlah_rw} RW
             </span>
           )}
@@ -205,7 +205,7 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
             type="button"
             onClick={handleUnduhPdfKec}
             disabled={downloadingPdf}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#F6F9F9] disabled:opacity-60 text-[#046161] text-xs font-extrabold shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#F8FAFC] disabled:opacity-60 text-[#1d4ed8] text-xs font-extrabold shadow-xs transition-colors"
           >
             {downloadingPdf ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -224,10 +224,10 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
           <MiniPetaKecamatan geoData={geoData} namaKecamatan={kec.nama_kecamatan} />
 
           <div className="grid grid-cols-2 gap-2.5 tabular-nums">
-            <div className="bg-white rounded-xl border border-[#046161]/20 p-3.5">
+            <div className="bg-white rounded-xl border border-[#1d4ed8]/20 p-3.5">
               <div className="flex items-center justify-between text-[11px] text-slate-600 font-semibold">
                 <span>Penduduk 2025</span>
-                <Users className="w-3.5 h-3.5 text-[#046161]" aria-hidden="true" />
+                <Users className="w-3.5 h-3.5 text-[#1d4ed8]" aria-hidden="true" />
               </div>
               <div className="text-base font-extrabold text-slate-900 mt-1">
                 {kec.penduduk_2025 ? kec.penduduk_2025.toLocaleString('id-ID') : '-'}
@@ -235,10 +235,10 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
               <div className="text-[11px] text-slate-600">jiwa (Des 2025)</div>
             </div>
 
-            <div className="bg-white rounded-xl border border-[#046161]/20 p-3.5">
+            <div className="bg-white rounded-xl border border-[#1d4ed8]/20 p-3.5">
               <div className="flex items-center justify-between text-[11px] text-slate-600 font-semibold">
                 <span>Kepala Keluarga</span>
-                <Home className="w-3.5 h-3.5 text-[#046161]" aria-hidden="true" />
+                <Home className="w-3.5 h-3.5 text-[#1d4ed8]" aria-hidden="true" />
               </div>
               <div className="text-base font-extrabold text-slate-900 mt-1">
                 {kec.jumlah_kk ? kec.jumlah_kk.toLocaleString('id-ID') : '-'}
@@ -246,10 +246,10 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
               <div className="text-[11px] text-slate-600">KK terdaftar</div>
             </div>
 
-            <div className="bg-white rounded-xl border border-[#046161]/20 p-3.5">
+            <div className="bg-white rounded-xl border border-[#1d4ed8]/20 p-3.5">
               <div className="flex items-center justify-between text-[11px] text-slate-600 font-semibold">
                 <span>Luas Wilayah</span>
-                <Maximize2 className="w-3.5 h-3.5 text-[#046161]" aria-hidden="true" />
+                <Maximize2 className="w-3.5 h-3.5 text-[#1d4ed8]" aria-hidden="true" />
               </div>
               <div className="text-base font-extrabold text-slate-900 mt-1">
                 {kec.luas_wilayah_km2 ? `${kec.luas_wilayah_km2.toLocaleString('id-ID')} km²` : '-'}
@@ -259,10 +259,10 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-[#046161]/20 p-3.5">
+            <div className="bg-white rounded-xl border border-[#1d4ed8]/20 p-3.5">
               <div className="flex items-center justify-between text-[11px] text-slate-600 font-semibold">
                 <span>Wilayah</span>
-                <Building2 className="w-3.5 h-3.5 text-[#046161]" aria-hidden="true" />
+                <Building2 className="w-3.5 h-3.5 text-[#1d4ed8]" aria-hidden="true" />
               </div>
               <div className="text-base font-extrabold text-slate-900 mt-1">
                 {kec.jumlah_desa_kel ?? '-'} {kec.tipe_desa_kel || 'Desa'}
@@ -277,9 +277,9 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
         {/* Kanan: Narasi Penduduk, Pemerintahan, Daftar Desa & Ringkasan Demografi */}
         <div className="lg:col-span-8 space-y-4">
           {/* Narasi a & b */}
-          <div className="bg-white rounded-2xl border border-[#046161]/20 p-5 space-y-4">
+          <div className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 space-y-4">
             <div>
-              <div className="text-xs font-extrabold uppercase tracking-wider text-[#046161] mb-1">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-[#1d4ed8] mb-1">
                 a. Penduduk
               </div>
               <p className="text-sm text-slate-700 leading-relaxed">
@@ -288,7 +288,7 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
             </div>
 
             <div className="border-t border-slate-100 pt-3.5">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-[#046161] mb-1">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-[#1d4ed8] mb-1">
                 b. Pemerintahan
               </div>
               <p className="text-sm text-slate-700 leading-relaxed">
@@ -299,14 +299,14 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
             {kec.daftar_desa && kec.daftar_desa.length > 0 && (
               <div className="border-t border-slate-100 pt-3.5">
                 <div className="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2 flex items-center gap-1.5">
-                  <Map className="w-3.5 h-3.5 text-[#046161]" />
+                  <Map className="w-3.5 h-3.5 text-[#1d4ed8]" />
                   Daftar {kec.tipe_desa_kel || 'Desa'} ({kec.daftar_desa.length})
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {kec.daftar_desa.map((desa) => (
                     <span
                       key={desa}
-                      className="px-2.5 py-1 rounded-lg bg-[#F6F9F9] border border-[#046161]/15 text-xs font-medium text-slate-700"
+                      className="px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-[#1d4ed8]/15 text-xs font-medium text-slate-700"
                     >
                       {desa}
                     </span>
@@ -318,8 +318,8 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
 
           {/* Ringkasan Demografis (Usia, Gender & Agama) */}
           {(demografis || agamaList.length > 0) && (
-            <div className="bg-white rounded-2xl border border-[#046161]/20 p-5 space-y-4">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-[#046161] flex items-center gap-1.5">
+            <div className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 space-y-4">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-[#1d4ed8] flex items-center gap-1.5">
                 <Landmark className="w-4 h-4" />
                 Informasi Demografis Kecamatan {kec.nama_kecamatan}
               </div>
@@ -327,7 +327,7 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
               {demografis && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
                   {/* Rasio Gender */}
-                  <div className="rounded-xl bg-[#FAFCFC] border border-slate-200/80 p-3.5">
+                  <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3.5">
                     <div className="text-xs font-bold text-slate-600 mb-2">Rasio Gender</div>
                     <div className="flex items-center gap-2 text-xs font-bold">
                       <span className="text-pink-600">♀</span>
@@ -361,9 +361,9 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
                         {demografis.usia_muda?.toLocaleString('id-ID')}
                       </div>
                     </div>
-                    <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-2.5">
-                      <div className="text-[10px] font-semibold text-emerald-700">Produktif</div>
-                      <div className="text-sm font-extrabold text-emerald-900 mt-0.5">
+                    <div className="rounded-xl bg-blue-50 border border-blue-100 p-2.5">
+                      <div className="text-[10px] font-semibold text-blue-700">Produktif</div>
+                      <div className="text-sm font-extrabold text-blue-900 mt-0.5">
                         {demografis.usia_produktif?.toLocaleString('id-ID')}
                       </div>
                     </div>
@@ -384,7 +384,7 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
                     {agamaList.map((a) => (
                       <span
                         key={a.name}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#F6F9F9] border border-[#046161]/15 text-xs text-slate-700"
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#F8FAFC] border border-[#1d4ed8]/15 text-xs text-slate-700"
                       >
                         <span className="font-semibold">{a.name}:</span>
                         <strong className="text-slate-900">{a.value.toLocaleString('id-ID')}</strong>
@@ -404,10 +404,10 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
       </div>
 
       {/* Baris 2: Grafik History + Prediksi 6 Semester & Tabel */}
-      <div className="bg-white rounded-2xl border border-[#046161]/20 p-5 space-y-5">
+      <div className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-[#046161]" />
+            <TrendingUp className="w-4 h-4 text-[#1d4ed8]" />
             <h4 className="text-sm sm:text-base font-extrabold text-slate-900">
               History Penduduk &amp; Prediksi 6 Semester ke Depan
             </h4>
@@ -418,14 +418,14 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
             )}
           </div>
 
-          <div className="inline-flex p-1 rounded-xl bg-[#F6F9F9] border border-[#046161]/15 self-start sm:self-auto">
+          <div className="inline-flex p-1 rounded-xl bg-[#F8FAFC] border border-[#1d4ed8]/15 self-start sm:self-auto">
             <button
               type="button"
               onClick={() => setSubTab('prediksi')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                 subTab === 'prediksi'
-                  ? 'bg-[#046161] text-white'
-                  : 'text-slate-600 hover:text-[#046161]'
+                  ? 'bg-[#1d4ed8] text-white'
+                  : 'text-slate-600 hover:text-[#1d4ed8]'
               }`}
             >
               <TrendingUp className="w-3.5 h-3.5" />
@@ -436,8 +436,8 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
               onClick={() => setSubTab('history')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                 subTab === 'history'
-                  ? 'bg-[#046161] text-white'
-                  : 'text-slate-600 hover:text-[#046161]'
+                  ? 'bg-[#1d4ed8] text-white'
+                  : 'text-slate-600 hover:text-[#1d4ed8]'
               }`}
             >
               <History className="w-3.5 h-3.5" />
@@ -449,7 +449,7 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Grafik gabungan */}
           <div
-            className="lg:col-span-7 rounded-2xl border border-slate-200/80 bg-[#FAFCFC] p-4"
+            className="lg:col-span-7 rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-4"
             role="img"
             aria-label={`Grafik data sebenarnya dan prediksi 6 semester ke depan untuk Kecamatan ${kec.nama_kecamatan}.`}
           >
@@ -477,7 +477,7 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
                     <Line
                       type="monotone"
                       dataKey="aktual"
-                      stroke="#046161"
+                      stroke="#1d4ed8"
                       strokeWidth={2.5}
                       dot={{ r: 2.5 }}
                       name="Data sebenarnya"
@@ -486,7 +486,7 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
                     <Line
                       type="monotone"
                       dataKey="prediksi"
-                      stroke="#059669"
+                      stroke="#2563eb"
                       strokeWidth={2.5}
                       strokeDasharray="6 4"
                       dot={{ r: 3 }}
@@ -510,22 +510,22 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
           <div className="lg:col-span-5">
             {subTab === 'prediksi' ? (
               loadingPred ? (
-                <div className="h-[260px] rounded-2xl border border-[#046161]/15 flex items-center justify-center gap-2 text-xs font-semibold text-[#046161]">
+                <div className="h-[260px] rounded-2xl border border-[#1d4ed8]/15 flex items-center justify-center gap-2 text-xs font-semibold text-[#1d4ed8]">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   Menghitung prediksi 6 semester...
                 </div>
               ) : prediksi ? (
-                <div className="overflow-hidden rounded-2xl border border-[#046161]/20 tabular-nums">
+                <div className="overflow-hidden rounded-2xl border border-[#1d4ed8]/20 tabular-nums">
                   <table className="w-full text-xs sm:text-sm border-collapse">
                     <thead>
-                      <tr className="bg-[#046161] text-white">
+                      <tr className="bg-[#1d4ed8] text-white">
                         <th className="px-4 py-2.5 text-left font-bold">Periode</th>
                         <th className="px-4 py-2.5 text-right font-bold">Prediksi Penduduk</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {prediksi.rows.map((r, i) => (
-                        <tr key={r.periode} className={i % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'}>
+                        <tr key={r.periode} className={i % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'}>
                           <td className="px-4 py-2 font-medium text-slate-700">{formatPeriodePanjang(r.periode)}</td>
                           <td className="px-4 py-2 text-right font-extrabold text-slate-900">
                             {r.nilai.toLocaleString('id-ID')} jiwa
@@ -541,17 +541,17 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
                 </div>
               )
             ) : (
-              <div className="max-h-[260px] overflow-y-auto rounded-2xl border border-[#046161]/20 tabular-nums">
+              <div className="max-h-[260px] overflow-y-auto rounded-2xl border border-[#1d4ed8]/20 tabular-nums">
                 <table className="w-full text-xs sm:text-sm border-collapse">
                   <thead className="sticky top-0">
-                    <tr className="bg-[#046161] text-white">
+                    <tr className="bg-[#1d4ed8] text-white">
                       <th className="px-4 py-2.5 text-left font-bold">Periode</th>
                       <th className="px-4 py-2.5 text-right font-bold">Jumlah Penduduk</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {history.map((h, i) => (
-                      <tr key={h.id} className={i % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'}>
+                      <tr key={h.id} className={i % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'}>
                         <td className="px-4 py-2 font-medium text-slate-700">{formatPeriodePanjang(h.periode)}</td>
                         <td className="px-4 py-2 text-right font-bold text-slate-900">
                           {h.jumlah_penduduk.toLocaleString('id-ID')} jiwa

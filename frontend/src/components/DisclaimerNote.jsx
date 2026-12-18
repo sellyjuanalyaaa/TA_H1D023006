@@ -7,12 +7,12 @@ export default function DisclaimerNote({ variant = 'light' }) {
       aria-label="Catatan batasan dan sumber data"
       className={`rounded-2xl border px-4 py-3.5 text-xs leading-relaxed flex items-start gap-3 ${
         isDark
-          ? 'bg-white/10 border-white/20 text-teal-50'
-          : 'bg-[#F6F9F9] border-[#046161]/20 text-slate-700'
+          ? 'bg-white/10 border-white/20 text-blue-50'
+          : 'bg-white border-blue-200/70 text-slate-700'
       }`}
     >
       <Info
-        className={`w-4 h-4 shrink-0 mt-0.5 ${isDark ? 'text-[#E5D7AE]' : 'text-[#046161]'}`}
+        className={`w-4 h-4 shrink-0 mt-0.5 ${isDark ? 'text-blue-200' : 'text-[#1d4ed8]'}`}
         aria-hidden="true"
       />
       <p>

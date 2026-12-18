@@ -19,7 +19,7 @@ export function getAkurasiInfo(mape) {
     return {
       label: 'Sangat Akurat',
       ringkas: `Rata-rata kesalahan hanya ${valStr}% dari data sebenarnya (di bawah 10% tergolong sangat akurat).`,
-      badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      badgeClass: 'bg-blue-50 text-blue-800 border-blue-200',
     };
   }
   if (val < 20) {

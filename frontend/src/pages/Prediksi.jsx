@@ -57,7 +57,7 @@ function Prediksi() {
         })
         .catch(err => {
           console.error(err);
-          setError('Gagal memuat prediksi. Pastikan server backend berjalan.');
+          setError(err.response?.data?.error || 'Gagal memuat prediksi. Pastikan server backend berjalan.');
           setLoading(false);
         });
       return;
@@ -70,7 +70,7 @@ function Prediksi() {
       })
       .catch(err => {
         console.error(err);
-        setError('Gagal memuat prediksi. Pastikan server backend berjalan.');
+        setError(err.response?.data?.error || 'Gagal memuat prediksi. Pastikan server backend berjalan.');
         setLoading(false);
       });
   };
@@ -164,24 +164,24 @@ function Prediksi() {
         cx={cx}
         cy={cy}
         r={3}
-        fill="#046161"
+        fill="#1d4ed8"
       />
     );
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F9F9] pb-16">
+    <div className="min-h-screen bg-[#F8FAFC] pb-16">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6">
-        <div className="bg-batik-teal rounded-2xl p-6 sm:p-8 text-white ring-1 ring-[#C8B682]/40">
+        <div className="bg-batik-teal rounded-2xl p-6 sm:p-8 text-white ring-1 ring-[#bfdbfe]/40">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
             Prediksi Pertumbuhan Penduduk
           </h1>
-          <p className="text-sm text-teal-100 mt-1.5 max-w-2xl">
+          <p className="text-sm text-blue-100 mt-1.5 max-w-2xl">
             Pilih kecamatan untuk melihat perkiraan jumlah penduduk 6 semester ke depan. Sistem secara otomatis memakai metode yang paling akurat.
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#046161]/25 p-5 space-y-3">
+        <div className="bg-white rounded-2xl border border-[#1d4ed8]/25 p-5 space-y-3">
           <div className="flex flex-wrap gap-3 items-center justify-between">
             <div className="flex flex-wrap gap-3 items-center">
               <label htmlFor="select-kec-prediksi" className="text-xs font-bold text-slate-700">
@@ -191,7 +191,7 @@ function Prediksi() {
                 id="select-kec-prediksi"
                 value={selectedKec}
                 onChange={e => setSelectedKec(e.target.value)}
-                className="px-4 py-2.5 text-sm font-medium bg-[#F6F9F9] border border-[#046161]/30 rounded-xl text-slate-900 min-w-[220px]"
+                className="px-4 py-2.5 text-sm font-medium bg-[#F8FAFC] border border-[#1d4ed8]/30 rounded-xl text-slate-900 min-w-[220px]"
               >
                 <option value="">-- Pilih Kecamatan --</option>
                 {kecamatan.map(k => (
@@ -203,7 +203,7 @@ function Prediksi() {
                 type="button"
                 onClick={() => setShowAdvanced(prev => !prev)}
                 aria-expanded={showAdvanced}
-                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-[#F6F9F9] hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors"
+                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors"
               >
                 <span>Opsi lanjutan</span>
                 {showAdvanced ? (
@@ -218,7 +218,7 @@ function Prediksi() {
               type="button"
               onClick={() => jalankanPrediksi(selectedKec, metode)}
               disabled={loading || !selectedKec}
-              className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[40px] px-5 py-2 rounded-xl bg-[#046161] hover:bg-[#034A4A] disabled:opacity-50 text-white text-sm font-bold transition-colors"
+              className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[40px] px-5 py-2 rounded-xl bg-[#1d4ed8] hover:bg-[#1e40af] disabled:opacity-50 text-white text-sm font-bold transition-colors"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               {loading ? 'Menghitung...' : 'Hitung Ulang'}
@@ -234,7 +234,7 @@ function Prediksi() {
                 id="select-metode-prediksi"
                 value={metode}
                 onChange={e => setMetode(e.target.value)}
-                className="px-4 py-2 text-sm font-medium bg-[#F6F9F9] border border-[#046161]/30 rounded-xl text-slate-900"
+                className="px-4 py-2 text-sm font-medium bg-[#F8FAFC] border border-[#1d4ed8]/30 rounded-xl text-slate-900"
               >
                 <option value="auto">Otomatis (Metode Paling Akurat)</option>
                 <option value="arima">ARIMA (Pola Naik-Turun Historis)</option>
@@ -248,7 +248,7 @@ function Prediksi() {
         </div>
 
         {loading && (
-          <div className="bg-white rounded-2xl border border-[#046161]/20 p-10 flex items-center justify-center gap-2.5 text-sm font-semibold text-[#046161]">
+          <div className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-10 flex items-center justify-center gap-2.5 text-sm font-semibold text-[#1d4ed8]">
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             Menghitung perkiraan jumlah penduduk...
           </div>
@@ -266,7 +266,7 @@ function Prediksi() {
             {ringkasan && (
               <section
                 aria-label="Ringkasan hasil prediksi"
-                className="bg-white rounded-2xl border border-[#046161]/30 border-l-4 border-l-[#046161] p-5 sm:p-6 space-y-3"
+                className="bg-white rounded-2xl border border-[#1d4ed8]/30 border-l-4 border-l-[#1d4ed8] p-5 sm:p-6 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-extrabold text-slate-900">
@@ -299,7 +299,7 @@ function Prediksi() {
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-8 bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 space-y-3">
+              <div className="lg:col-span-8 bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 sm:p-6 space-y-3">
                 <div>
                   <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
                     Grafik Data Sebenarnya dan Perkiraan Penduduk
@@ -340,9 +340,9 @@ function Prediksi() {
                         formatter={v => v ? `${v.toLocaleString('id-ID')} jiwa` : '-'}
                       />
                       <Legend verticalAlign="top" height={30} />
-                      <Line type="monotone" dataKey="aktual"           stroke="#046161" name="Data sebenarnya"       dot={renderAktualDot} strokeWidth={2.4} connectNulls={false} />
+                      <Line type="monotone" dataKey="aktual"           stroke="#1d4ed8" name="Data sebenarnya"       dot={renderAktualDot} strokeWidth={2.4} connectNulls={false} />
                       <Line type="monotone" dataKey="prediksi_testing" stroke="#2563eb" name="Prediksi pada data uji" dot={{ r: 3.5 }} strokeWidth={2.4} strokeDasharray="2 3" connectNulls={false} />
-                      <Line type="monotone" dataKey="forecast"         stroke="#059669" name="Prediksi ke depan"     dot={{ r: 4 }} strokeWidth={2.4} strokeDasharray="6 4" connectNulls={false} />
+                      <Line type="monotone" dataKey="forecast"         stroke="#2563eb" name="Prediksi ke depan"     dot={{ r: 4 }} strokeWidth={2.4} strokeDasharray="6 4" connectNulls={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -352,21 +352,21 @@ function Prediksi() {
                 </p>
               </div>
 
-              <div className="lg:col-span-4 bg-white rounded-2xl border border-[#046161]/20 p-5 sm:p-6 space-y-4">
+              <div className="lg:col-span-4 bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 sm:p-6 space-y-4">
                 <h2 className="text-base font-extrabold text-slate-900">
                   Prediksi 6 Semester ke Depan
                 </h2>
-                <div className="overflow-x-auto border border-[#046161]/20 rounded-xl">
+                <div className="overflow-x-auto border border-[#1d4ed8]/20 rounded-xl">
                   <table className="w-full text-sm border-collapse tabular-nums">
                     <thead>
-                      <tr className="bg-[#046161] text-white">
+                      <tr className="bg-[#1d4ed8] text-white">
                         <th className="px-4 py-2.5 text-left text-xs font-bold">Periode</th>
                         <th className="px-4 py-2.5 text-right text-xs font-bold">Perkiraan</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {hasil.periode_forecast.map((p, i) => (
-                        <tr key={p} className={i % 2 === 0 ? 'bg-white' : 'bg-[#F6F9F9]'}>
+                        <tr key={p} className={i % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'}>
                           <td className="px-4 py-2.5 text-xs sm:text-sm text-slate-700">{formatPeriodePanjang(p)}</td>
                           <td className="px-4 py-2.5 text-right font-extrabold text-slate-900">
                             {Math.round(hasil.hasil_prediksi[i]).toLocaleString('id-ID')} jiwa
@@ -379,8 +379,8 @@ function Prediksi() {
               </div>
             </div>
 
-            <section className="bg-white rounded-2xl border border-[#046161]/20 overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-100 bg-[#FAFCFC]">
+            <section className="bg-white rounded-2xl border border-[#1d4ed8]/20 overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-100 bg-[#F8FAFC]">
                 <h2 className="text-base font-extrabold text-slate-900">
                   Ukuran Akurasi Prediksi{hasil.jumlah_fold ? ` (Rata-rata ${hasil.jumlah_fold} Tahap Uji Berurutan)` : ''}
                 </h2>

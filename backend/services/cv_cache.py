@@ -13,15 +13,20 @@ import threading
 from datetime import datetime
 
 from services.prediksi import evaluasi_cv
+from services.split import validate_ordered_records
 
 CACHE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'cache'))
 CACHE_PATH = os.path.join(CACHE_DIR, 'evaluasi_cv.json')
 
 _CACHE_LOCK = threading.Lock()
 _JOB_LOCK = threading.Lock()
+_PENDING_ALL = False
+_PENDING_IDS = set()
 
 _JOB_STATE = {
     'running': False,
+    'queued': False,
+    'antrean': 0,
     'target': None,
     'total': 0,
     'selesai': 0,
@@ -34,16 +39,7 @@ _JOB_STATE = {
 
 
 def _ordered_records(records):
-    ordered = sorted(records, key=lambda r: (r.tahun, r.semester))
-    seen = set()
-    for r in ordered:
-        key = (r.tahun, r.semester)
-        if key in seen:
-            raise ValueError(
-                f'Periode ganda terdeteksi: Semester {r.semester} Tahun {r.tahun}.'
-            )
-        seen.add(key)
-    return ordered
+    return validate_ordered_records(records)
 
 
 def compute_signature(records):
@@ -122,13 +118,32 @@ def start_recompute_job(app, kecamatan_ids=None):
     Jalankan hitung ulang cache evaluasi_cv di thread latar belakang.
     - kecamatan_ids=None: hitung ulang seluruh kecamatan.
     - kecamatan_ids=[id1, ...]: hitung ulang kecamatan tertentu saja.
+    Jika job sedang berjalan, permintaan dimasukkan ke antrean (tidak dibuang)
+    dan otomatis dieksekusi setelah proses saat ini selesai.
     Mengembalikan (started: bool, status: dict).
     """
+    global _PENDING_ALL, _PENDING_IDS
+
     with _JOB_LOCK:
         if _JOB_STATE['running']:
+            if kecamatan_ids is None:
+                _PENDING_ALL = True
+                _PENDING_IDS.clear()
+            elif not _PENDING_ALL:
+                _PENDING_IDS.update(int(x) for x in kecamatan_ids)
+            _JOB_STATE['queued'] = True
+            _JOB_STATE['antrean'] = 'semua' if _PENDING_ALL else len(_PENDING_IDS)
+            _JOB_STATE['pesan'] = (
+                'Proses hitung ulang sedang berjalan; permintaan baru masuk antrean dan akan dijalankan berikutnya.'
+            )
             return False, dict(_JOB_STATE)
+
+        _PENDING_ALL = False
+        _PENDING_IDS.clear()
         _JOB_STATE.update({
             'running': True,
+            'queued': False,
+            'antrean': 0,
             'target': 'semua' if kecamatan_ids is None else list(kecamatan_ids),
             'total': 0 if kecamatan_ids is None else len(kecamatan_ids),
             'selesai': 0,
@@ -140,49 +155,80 @@ def start_recompute_job(app, kecamatan_ids=None):
         })
         initial_status = dict(_JOB_STATE)
 
-    def _worker():
+    def _worker(initial_ids):
+        global _PENDING_ALL, _PENDING_IDS
         from models.kecamatan import Kecamatan
         from models.data_penduduk import DataPenduduk
 
+        current_ids = initial_ids
         try:
-            with app.app_context():
-                if kecamatan_ids is None:
-                    kec_list = Kecamatan.query.order_by(Kecamatan.id).all()
-                else:
-                    kec_list = Kecamatan.query.filter(
-                        Kecamatan.id.in_(kecamatan_ids)
-                    ).order_by(Kecamatan.id).all()
+            while True:
+                with app.app_context():
+                    if current_ids is None:
+                        kec_list = Kecamatan.query.order_by(Kecamatan.id).all()
+                    else:
+                        kec_list = Kecamatan.query.filter(
+                            Kecamatan.id.in_(current_ids)
+                        ).order_by(Kecamatan.id).all()
+
+                    with _JOB_LOCK:
+                        _JOB_STATE['total'] = len(kec_list)
+
+                    for kec in kec_list:
+                        with _JOB_LOCK:
+                            _JOB_STATE['sedang_diproses'] = kec.nama_kecamatan
+                        try:
+                            records = DataPenduduk.query.filter_by(kecamatan_id=kec.id).all()
+                            compute_and_cache_cv(kec.id, records)
+                            with _JOB_LOCK:
+                                _JOB_STATE['selesai'] += 1
+                        except Exception:
+                            with _JOB_LOCK:
+                                _JOB_STATE['gagal'] += 1
 
                 with _JOB_LOCK:
-                    _JOB_STATE['total'] = len(kec_list)
+                    if _PENDING_ALL or _PENDING_IDS:
+                        if _PENDING_ALL:
+                            next_ids = None
+                            _PENDING_ALL = False
+                            _PENDING_IDS.clear()
+                        else:
+                            next_ids = sorted(_PENDING_IDS)
+                            _PENDING_IDS.clear()
+                        _JOB_STATE.update({
+                            'queued': False,
+                            'antrean': 0,
+                            'target': 'semua' if next_ids is None else next_ids,
+                            'total': 0 if next_ids is None else len(next_ids),
+                            'selesai': 0,
+                            'gagal': 0,
+                            'sedang_diproses': None,
+                            'pesan': 'Menjalankan permintaan hitung ulang berikutnya dari antrean...',
+                        })
+                        current_ids = next_ids
+                        continue
 
-                for kec in kec_list:
-                    with _JOB_LOCK:
-                        _JOB_STATE['sedang_diproses'] = kec.nama_kecamatan
-                    try:
-                        records = DataPenduduk.query.filter_by(kecamatan_id=kec.id).all()
-                        compute_and_cache_cv(kec.id, records)
-                        with _JOB_LOCK:
-                            _JOB_STATE['selesai'] += 1
-                    except Exception:
-                        with _JOB_LOCK:
-                            _JOB_STATE['gagal'] += 1
-
-            with _JOB_LOCK:
-                _JOB_STATE['running'] = False
-                _JOB_STATE['sedang_diproses'] = None
-                _JOB_STATE['selesai_pada'] = datetime.now().isoformat(timespec='seconds')
-                _JOB_STATE['pesan'] = (
-                    f"Selesai menghitung {_JOB_STATE['selesai']}/{_JOB_STATE['total']} kecamatan"
-                    + (f" ({_JOB_STATE['gagal']} gagal)." if _JOB_STATE['gagal'] else '.')
-                )
+                    _JOB_STATE['running'] = False
+                    _JOB_STATE['queued'] = False
+                    _JOB_STATE['antrean'] = 0
+                    _JOB_STATE['sedang_diproses'] = None
+                    _JOB_STATE['selesai_pada'] = datetime.now().isoformat(timespec='seconds')
+                    _JOB_STATE['pesan'] = (
+                        f"Selesai menghitung {_JOB_STATE['selesai']}/{_JOB_STATE['total']} kecamatan"
+                        + (f" ({_JOB_STATE['gagal']} gagal)." if _JOB_STATE['gagal'] else '.')
+                    )
+                    break
         except Exception as e:
             with _JOB_LOCK:
+                _PENDING_ALL = False
+                _PENDING_IDS.clear()
                 _JOB_STATE['running'] = False
+                _JOB_STATE['queued'] = False
+                _JOB_STATE['antrean'] = 0
                 _JOB_STATE['sedang_diproses'] = None
                 _JOB_STATE['selesai_pada'] = datetime.now().isoformat(timespec='seconds')
                 _JOB_STATE['pesan'] = f'Terjadi kesalahan saat menghitung ulang: {e}'
 
-    thread = threading.Thread(target=_worker, daemon=True)
+    thread = threading.Thread(target=_worker, args=(kecamatan_ids,), daemon=True)
     thread.start()
     return True, initial_status

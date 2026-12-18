@@ -19,6 +19,7 @@ def prediksi_arima(data_training, data_testing, n_forecast):
         d=1,  
         seasonal=False,
         stepwise=True,
+        information_criterion='aic',
         suppress_warnings=True,
         error_action='ignore'
     )
@@ -38,6 +39,7 @@ def prediksi_arima(data_training, data_testing, n_forecast):
         d=1, 
         seasonal=False,
         stepwise=True,
+        information_criterion='aic',
         suppress_warnings=True,
         error_action='ignore'
     )
@@ -47,6 +49,8 @@ def prediksi_arima(data_training, data_testing, n_forecast):
         'metode': 'ARIMA',
         'order': str(model.order),
         'order_final': str(model_final.order),
+        'orde': list(model_final.order),
+        'aic': round(float(model_final.aic()), 4),
         'pred_testing': pred_testing.tolist(),
         'hasil_prediksi': hasil_prediksi.tolist(),
         'evaluasi': {
@@ -121,6 +125,7 @@ def evaluasi_cv(data, h=4, min_latih=10):
             d=1,
             seasonal=False,
             stepwise=True,
+            information_criterion='aic',
             suppress_warnings=True,
             error_action='ignore'
         )

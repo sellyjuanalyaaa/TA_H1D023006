@@ -10,7 +10,7 @@ prediksi_bp = Blueprint('prediksi', __name__)
 @prediksi_bp.route('/api/prediksi/<int:kecamatan_id>', methods=['GET'])
 def get_prediksi(kecamatan_id):
     metode = request.args.get('metode', 'arima').lower()
-    n_forecast = int(request.args.get('n_forecast', 4))
+    n_forecast = int(request.args.get('n_forecast', 6))
 
     records = DataPenduduk.query.filter_by(kecamatan_id=kecamatan_id).all()
     if not records:
