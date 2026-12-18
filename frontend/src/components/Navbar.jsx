@@ -16,14 +16,14 @@ function Navbar() {
   return (
     <nav
       aria-label="Navigasi utama"
-      className="sticky top-0 z-[1100] bg-white border-b border-[#046161]/15"
+      className="sticky top-0 z-[1100] bg-white border-b border-[#1d4ed8]/15"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <Link to="/" className="flex items-center gap-3 group">
-            <span className="w-1.5 h-9 rounded-full bg-[#046161]" aria-hidden="true" />
+            <span className="w-1.5 h-9 rounded-full bg-[#1d4ed8]" aria-hidden="true" />
             <div className="leading-tight">
-              <div className="text-sm sm:text-base font-extrabold tracking-tight text-[#046161]">
+              <div className="text-sm sm:text-base font-extrabold tracking-tight text-[#1d4ed8]">
                 Prediksi Penduduk Cilacap
               </div>
               <div className="text-xs font-medium text-slate-600 hidden sm:block">
@@ -42,8 +42,8 @@ function Navbar() {
                   aria-current={active ? 'page' : undefined}
                   className={`inline-flex items-center px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
                     active
-                      ? 'bg-[#046161] text-white'
-                      : 'text-slate-700 hover:text-[#046161] hover:bg-[#046161]/8'
+                      ? 'bg-[#1d4ed8] text-white'
+                      : 'text-slate-700 hover:text-[#1d4ed8] hover:bg-[#1d4ed8]/8'
                   }`}
                 >
                   {label}
@@ -57,7 +57,7 @@ function Navbar() {
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-expanded={menuOpen}
             aria-label={menuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-            className="md:hidden inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl text-sm font-bold text-[#046161] border border-[#046161]/25 hover:bg-[#046161]/10 transition-colors"
+            className="md:hidden inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl text-sm font-bold text-[#1d4ed8] border border-[#1d4ed8]/25 hover:bg-[#1d4ed8]/10 transition-colors"
           >
             {menuOpen ? (
               <>
@@ -75,7 +75,7 @@ function Navbar() {
       </div>
 
       {menuOpen && (
-        <div className="md:hidden border-t border-[#046161]/10 bg-white px-4 py-3 space-y-1.5 shadow-sm">
+        <div className="md:hidden border-t border-[#1d4ed8]/10 bg-white px-4 py-3 space-y-1.5 shadow-sm">
           {NAV_ITEMS.map(({ to, label }) => {
             const active = pathname === to;
             return (
@@ -86,8 +86,8 @@ function Navbar() {
                 onClick={() => setMenuOpen(false)}
                 className={`flex items-center min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                   active
-                    ? 'bg-[#046161] text-white'
-                    : 'text-slate-700 hover:bg-[#046161]/8 hover:text-[#046161]'
+                    ? 'bg-[#1d4ed8] text-white'
+                    : 'text-slate-700 hover:bg-[#1d4ed8]/8 hover:text-[#1d4ed8]'
                 }`}
               >
                 {label}

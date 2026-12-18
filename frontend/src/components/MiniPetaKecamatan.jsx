@@ -38,7 +38,7 @@ export default function MiniPetaKecamatan({ geoData, namaKecamatan }) {
 
   if (!feature) {
     return (
-      <div className="h-[260px] rounded-2xl border-2 border-[#C8B682] bg-[#046161]/10 flex flex-col items-center justify-center text-xs font-semibold text-[#046161] gap-2">
+      <div className="h-[260px] rounded-2xl border-2 border-blue-200 bg-blue-50 flex flex-col items-center justify-center text-xs font-semibold text-[#1d4ed8] gap-2">
         <MapPin className="w-5 h-5" />
         <span>Memuat potongan peta {namaKecamatan}...</span>
       </div>
@@ -46,7 +46,7 @@ export default function MiniPetaKecamatan({ geoData, namaKecamatan }) {
   }
 
   return (
-    <div className="rounded-2xl border-2 border-[#C8B682] bg-batik-teal p-2 shadow-sm">
+    <div className="rounded-2xl border-2 border-blue-200 bg-batik-teal p-2 shadow-sm">
       <div className="relative z-0 isolate rounded-xl overflow-hidden border border-white/25">
         <MapContainer
           center={[-7.4, 108.98]}
@@ -61,16 +61,16 @@ export default function MiniPetaKecamatan({ geoData, namaKecamatan }) {
             key={namaKecamatan}
             data={feature}
             style={{
-              fillColor: '#046161',
+              fillColor: '#1d4ed8',
               fillOpacity: 0.35,
-              color: '#046161',
+              color: '#1d4ed8',
               weight: 2.5,
             }}
           />
           <FitToFeature feature={feature} />
         </MapContainer>
       </div>
-      <div className="pt-1.5 pb-0.5 text-center text-[11px] font-semibold text-[#E5D7AE]">
+      <div className="pt-1.5 pb-0.5 text-center text-[11px] font-semibold text-blue-100">
         Potongan Peta Wilayah Kec. {namaKecamatan}
       </div>
     </div>
