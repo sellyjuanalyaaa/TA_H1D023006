@@ -780,7 +780,6 @@ def import_data_csv():
     peringatan = []
     typo_fixed = set()
     affected_kec_ids = set()
-    imported_periods_by_kec = {}
 
     if not has_header:
         peringatan.append('Header CSV tidak ditemukan; baris dibaca berdasarkan urutan kolom (Kecamatan, Semester/Tahun, Jumlah Penduduk).')
@@ -835,8 +834,6 @@ def import_data_csv():
                 f'Baris {idx}: Jumlah Penduduk "{jp_raw}" tidak valid (gunakan angka bulat polos seperti 95200 atau pemisah ribuan seperti 95.200)'
             )
             continue
-
-        imported_periods_by_kec.setdefault(kec_id, set()).add((tahun, semester))
 
         existing = DataPenduduk.query.filter_by(
             kecamatan_id=kec_id, semester=semester, tahun=tahun

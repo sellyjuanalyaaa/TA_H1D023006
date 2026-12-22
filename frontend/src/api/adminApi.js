@@ -17,38 +17,6 @@ const fetchAdmin = async (path, options = {}) => {
   return res.json();
 };
 
-// ─── Auth ──────────────────────────────────────────────────────────────────
-export const login = (username, password) =>
-  fetchAdmin('/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ username, password }),
-  });
-
-export const logout = () =>
-  fetchAdmin('/auth/logout', { method: 'POST' });
-
-export const checkAuth = () =>
-  fetchAdmin('/auth/check');
-
-// ─── Kelola Data Penduduk ───────────────────────────────────────────────────
-export const getAdminDataPenduduk = (kecamatan_id) =>
-  fetchAdmin(`/admin/data-penduduk${kecamatan_id ? `?kecamatan_id=${kecamatan_id}` : ''}`);
-
-export const tambahDataPenduduk = (payload) =>
-  fetchAdmin('/admin/data-penduduk', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-
-export const updateDataPenduduk = (id, payload) =>
-  fetchAdmin(`/admin/data-penduduk/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(payload),
-  });
-
-export const hapusDataPenduduk = (id) =>
-  fetchAdmin(`/admin/data-penduduk/${id}`, { method: 'DELETE' });
-
 // ─── Evaluasi Model ─────────────────────────────────────────────────────────
 export const evaluasiModel = (kecamatan_id) =>
   fetchAdmin(`/admin/evaluasi/${kecamatan_id}`);

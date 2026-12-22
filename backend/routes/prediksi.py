@@ -48,7 +48,6 @@ def get_prediksi(kecamatan_id):
             last_tahun += 1
         periode_forecast.append(f"Sem{last_sem}-{last_tahun}")
 
-    hasil['evaluasi_split'] = hasil['evaluasi']
     try:
         cv = get_or_compute_cv(kecamatan_id, records)['hasil']
         metode_key = 'ARIMA' if metode == 'arima' else 'DES'
