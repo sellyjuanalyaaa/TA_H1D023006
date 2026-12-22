@@ -7,6 +7,7 @@ import {
 } from 'recharts';
 import { getKecamatan, getDataPenduduk, getPrediksi, downloadLaporanPdf } from '../api';
 import { getAkurasiInfo, formatPeriodePanjang } from '../utils/plainLanguage';
+import useChartTooltipTrigger from '../utils/useChartTooltipTrigger';
 import DisclaimerNote from '../components/DisclaimerNote';
 import 'leaflet/dist/leaflet.css';
 import { Loader2, AlertCircle, FileDown, RotateCcw } from 'lucide-react';
@@ -113,6 +114,7 @@ function MapFocusController({ selectedFeature, resetSignal, mode }) {
 }
 
 function Peta() {
+  const tooltipTrigger = useChartTooltipTrigger();
   const [geoData, setGeoData] = useState(null);
   const [kecamatan, setKecamatan] = useState([]);
   const [pendudukMap, setPendudukMap] = useState({});
@@ -852,6 +854,8 @@ function Peta() {
                       />
                       <ReferenceLine y={0} stroke="#64748b" strokeDasharray="4 4" strokeWidth={1.5} />
                       <Tooltip
+                        trigger={tooltipTrigger}
+                        wrapperStyle={{ zIndex: 20 }}
                         cursor={{ fill: 'rgba(109, 40, 217, 0.08)' }}
                         content={({ active, payload }) => {
                           if (!active || !payload?.length) return null;
@@ -987,6 +991,8 @@ function Peta() {
                         />
                         <ReferenceLine y={0} stroke="#64748b" strokeDasharray="4 4" strokeWidth={1.5} />
                         <Tooltip
+                          trigger={tooltipTrigger}
+                          wrapperStyle={{ zIndex: 20 }}
                           content={({ active, payload }) => {
                             if (!active || !payload?.length) return null;
                             const d = payload[0].payload;

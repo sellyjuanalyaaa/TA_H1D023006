@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { getKecamatan, getPrediksi } from '../api';
+import useChartTooltipTrigger from '../utils/useChartTooltipTrigger';
 import {
   BarChart, Bar, LineChart, Line, ReferenceLine, ReferenceArea, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, ResponsiveContainer
@@ -21,6 +22,7 @@ import {
 import DisclaimerNote from '../components/DisclaimerNote';
 
 function Perbandingan() {
+  const tooltipTrigger = useChartTooltipTrigger();
   const [kecamatan, setKecamatan] = useState([]);
   const [selectedKec, setSelectedKec] = useState('1');
   const [hasilArima, setHasilArima] = useState(null);
@@ -351,6 +353,8 @@ function Perbandingan() {
                       width={42}
                     />
                     <Tooltip
+                      trigger={tooltipTrigger}
+                      wrapperStyle={{ zIndex: 20 }}
                       labelFormatter={label => formatPeriodePanjang(label)}
                       formatter={v => (v != null ? `${Number(v).toLocaleString('id-ID')} jiwa` : '-')}
                     />
@@ -492,7 +496,7 @@ function Perbandingan() {
                       tick={{ fontSize: 10 }}
                       width={42}
                     />
-                    <Tooltip formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
+                    <Tooltip trigger={tooltipTrigger} wrapperStyle={{ zIndex: 20 }} formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
                     <Legend verticalAlign="top" wrapperStyle={{ fontSize: 11, paddingBottom: 8 }} />
                     <Bar dataKey="ARIMA" fill="#2b6cb0" name="Prediksi ARIMA" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="DES"   fill="#475569" name="Prediksi DES"   radius={[4, 4, 0, 0]} />
@@ -561,7 +565,7 @@ function Perbandingan() {
                             tick={{ fontSize: 12 }}
                             label={{ value: 'Kesalahan (jiwa)', angle: -90, position: 'insideLeft', offset: -2, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
                           />
-                          <Tooltip formatter={v => `${Number(v).toLocaleString('id-ID')} jiwa`} />
+                          <Tooltip trigger={tooltipTrigger} wrapperStyle={{ zIndex: 20 }} formatter={v => `${Number(v).toLocaleString('id-ID')} jiwa`} />
                           <Legend verticalAlign="top" height={28} />
                           <Bar dataKey="ARIMA" fill="#2b6cb0" name="ARIMA" radius={[4, 4, 0, 0]} />
                           <Bar dataKey="DES"   fill="#475569" name="DES"   radius={[4, 4, 0, 0]} />
@@ -592,7 +596,7 @@ function Perbandingan() {
                             tick={{ fontSize: 12 }}
                             label={{ value: 'MAPE (%)', angle: -90, position: 'insideLeft', offset: -2, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
                           />
-                          <Tooltip formatter={v => `${v}%`} />
+                          <Tooltip trigger={tooltipTrigger} wrapperStyle={{ zIndex: 20 }} formatter={v => `${v}%`} />
                           <Legend verticalAlign="top" height={28} />
                           <Bar dataKey="ARIMA" fill="#2b6cb0" name="ARIMA" radius={[4, 4, 0, 0]} />
                           <Bar dataKey="DES"   fill="#475569" name="DES"   radius={[4, 4, 0, 0]} />

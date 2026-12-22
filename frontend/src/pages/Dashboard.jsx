@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { getKecamatan, downloadLaporanPdf } from '../api';
 import axios from 'axios';
 import ProfilKecamatanPanel from '../components/ProfilKecamatanPanel';
+import useChartTooltipTrigger from '../utils/useChartTooltipTrigger';
 import DisclaimerNote from '../components/DisclaimerNote';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
@@ -51,6 +52,7 @@ function StatCard({ label, value, subtitle, icon: Icon, badgeClass }) {
 }
 
 export default function Dashboard() {
+  const tooltipTrigger = useChartTooltipTrigger();
   const [kecamatan, setKecamatan]         = useState([]);
   const [selectedKec, setSelectedKec]     = useState('1');
   const [selectedTahun, setSelectedTahun] = useState('');
@@ -490,7 +492,7 @@ export default function Dashboard() {
                               tickFormatter={v => (v >= 1000 ? `${(v / 1000).toFixed(1)}rb` : v)}
                               tick={{ fontSize: 10 }}
                             />
-                            <Tooltip formatter={v => `${Number(v).toLocaleString('id-ID')} jiwa`} />
+                            <Tooltip trigger={tooltipTrigger} wrapperStyle={{ zIndex: 20 }} formatter={v => `${Number(v).toLocaleString('id-ID')} jiwa`} />
                             <Legend verticalAlign="top" wrapperStyle={{ fontSize: 11, paddingBottom: 8 }} />
                             <Line type="monotone" dataKey="kelahiran" stroke="#2b6cb0" strokeWidth={2.5} name="Kelahiran" dot />
                             <Line type="monotone" dataKey="kematian"  stroke="#dc2626" strokeWidth={2.5} strokeDasharray="5 3" name="Kematian"  dot />
@@ -526,7 +528,7 @@ export default function Dashboard() {
                               tickFormatter={v => (v >= 1000 ? `${(v / 1000).toFixed(1)}rb` : v)}
                               tick={{ fontSize: 10 }}
                             />
-                            <Tooltip formatter={v => `${Number(v).toLocaleString('id-ID')} jiwa`} />
+                            <Tooltip trigger={tooltipTrigger} wrapperStyle={{ zIndex: 20 }} formatter={v => `${Number(v).toLocaleString('id-ID')} jiwa`} />
                             <Legend verticalAlign="top" wrapperStyle={{ fontSize: 11, paddingBottom: 8 }} />
                             <Bar dataKey="migrasi_masuk"  fill="#3b82f6" name="Migrasi Masuk" radius={[4, 4, 0, 0]} />
                             <Bar dataKey="migrasi_keluar" fill="#f59e0b" name="Migrasi Keluar" radius={[4, 4, 0, 0]} />
@@ -662,7 +664,7 @@ export default function Dashboard() {
                                 tick={{ fontSize: 11 }}
                                 label={{ value: 'Jumlah (jiwa)', angle: -90, position: 'insideLeft', offset: 2, style: { textAnchor: 'middle', fontSize: 10, fill: '#475569' } }}
                               />
-                              <Tooltip formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
+                              <Tooltip trigger={tooltipTrigger} wrapperStyle={{ zIndex: 20 }} formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
                               <Bar dataKey="jumlah" name="Jumlah" fill="#2b6cb0" radius={[6, 6, 0, 0]} />
                             </BarChart>
                           </ResponsiveContainer>
@@ -733,7 +735,7 @@ export default function Dashboard() {
                                   <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                                 ))}
                               </Pie>
-                              <Tooltip formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
+                              <Tooltip trigger={tooltipTrigger} wrapperStyle={{ zIndex: 20 }} formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
                             </PieChart>
                           </ResponsiveContainer>
                         </div>
@@ -826,7 +828,7 @@ export default function Dashboard() {
                         tick={{ fontSize: 10 }}
                         width={92}
                       />
-                      <Tooltip formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
+                      <Tooltip trigger={tooltipTrigger} wrapperStyle={{ zIndex: 20 }} formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
                       <Legend verticalAlign="top" wrapperStyle={{ fontSize: 11, paddingBottom: 8 }} />
                       <Bar dataKey="laki_laki" fill="#2b6cb0" name="Laki-laki" stackId="a" />
                       <Bar dataKey="perempuan" fill="#ec4899" name="Perempuan" stackId="a" radius={[0, 4, 4, 0]} />

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getKecamatanProfil, getPrediksi, downloadLaporanPdf } from '../api';
 import { getAkurasiInfo, formatPeriodePanjang } from '../utils/plainLanguage';
+import useChartTooltipTrigger from '../utils/useChartTooltipTrigger';
 import DisclaimerNote from './DisclaimerNote';
 import MiniPetaKecamatan from './MiniPetaKecamatan';
 import {
@@ -28,6 +29,7 @@ import {
 } from 'lucide-react';
 
 export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
+  const tooltipTrigger = useChartTooltipTrigger();
   const [profil, setProfil] = useState(null);
   const [prediksi, setPrediksi] = useState(null);
   const [loadingProfil, setLoadingProfil] = useState(false);
@@ -475,7 +477,7 @@ export default function ProfilKecamatanPanel({ kecamatanId, geoData }) {
                         tick={{ fontSize: 10 }}
                         width={42}
                       />
-                      <Tooltip formatter={(v) => (v ? v.toLocaleString('id-ID') + ' jiwa' : '-')} />
+                      <Tooltip trigger={tooltipTrigger} wrapperStyle={{ zIndex: 20 }} formatter={(v) => (v ? v.toLocaleString('id-ID') + ' jiwa' : '-')} />
                       <Legend verticalAlign="top" wrapperStyle={{ fontSize: 11, paddingBottom: 6 }} />
                       <Line
                         type="monotone"

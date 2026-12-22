@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { getKecamatan, getPrediksi } from '../api';
+import useChartTooltipTrigger from '../utils/useChartTooltipTrigger';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, ResponsiveContainer
@@ -21,6 +22,7 @@ import {
 import DisclaimerNote from '../components/DisclaimerNote';
 
 function Prediksi() {
+  const tooltipTrigger = useChartTooltipTrigger();
   const [kecamatan, setKecamatan] = useState([]);
   const [selectedKec, setSelectedKec] = useState('1');
   const [metode, setMetode] = useState('auto');
@@ -343,6 +345,8 @@ function Prediksi() {
                         width={42}
                       />
                       <Tooltip
+                        trigger={tooltipTrigger}
+                        wrapperStyle={{ zIndex: 20 }}
                         labelFormatter={p => `${formatPeriodePanjang(p)}${outlierSet.has(p) ? ' (lonjakan tidak biasa)' : ''}`}
                         formatter={v => v ? `${v.toLocaleString('id-ID')} jiwa` : '-'}
                       />
