@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { getKecamatan, getPrediksi } from '../api';
 import {
   BarChart, Bar, LineChart, Line, ReferenceLine, ReferenceArea, XAxis, YAxis, CartesianGrid,
@@ -39,7 +39,11 @@ function Perbandingan() {
     jalankanBandingkan(selectedKec);
   }, [selectedKec]);
 
+  // Nomor permintaan terakhir: jawaban dari pilihan lama diabaikan
+  const permintaanRef = useRef(0);
+
   const jalankanBandingkan = (kecId) => {
+    const nomor = ++permintaanRef.current;
     setLoading(true);
     setError(null);
     setHasilArima(null);
@@ -49,10 +53,12 @@ function Perbandingan() {
       getPrediksi(kecId, 'arima', 6),
       getPrediksi(kecId, 'des', 6)
     ]).then(([resArima, resDes]) => {
+      if (nomor !== permintaanRef.current) return;
       setHasilArima(resArima.data);
       setHasilDes(resDes.data);
       setLoading(false);
     }).catch(err => {
+      if (nomor !== permintaanRef.current) return;
       console.error(err);
       setError('Gagal memuat perbandingan metode. Pastikan server backend berjalan.');
       setLoading(false);
@@ -171,7 +177,7 @@ function Perbandingan() {
     return (
       <div
         className={`flex-1 rounded-2xl bg-white p-5 sm:p-6 space-y-4 border ${
-          isBest ? 'border-2 border-[#1d4ed8]' : 'border-[#1d4ed8]/25'
+          isBest ? 'border-2 border-[#2b6cb0]' : 'border-[#2b6cb0]/25'
         }`}
       >
         <div className="space-y-1.5">
@@ -179,7 +185,7 @@ function Perbandingan() {
             <h3 className="text-lg font-extrabold text-slate-900">{info.singkat}</h3>
             <div className="flex items-center gap-1.5">
               {isBest && (
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-[#1d4ed8] text-white">
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-[#2b6cb0] text-white">
                   Paling Akurat
                 </span>
               )}
@@ -199,7 +205,7 @@ function Perbandingan() {
           <div className="text-xl font-extrabold text-slate-900">{hasil.evaluasi.MAPE}%</div>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-[#1d4ed8]/20">
+        <div className="overflow-x-auto rounded-xl border border-[#2b6cb0]/20">
           <table className="w-full text-xs sm:text-sm border-collapse tabular-nums">
             <thead>
               <tr className={`${accentBg} text-white`}>
@@ -224,19 +230,19 @@ function Perbandingan() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6">
-        <div className="bg-batik-teal rounded-2xl p-6 sm:p-8 text-white ring-1 ring-[#bfdbfe]/40">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+    <div className="min-h-screen bg-[#F8FAFC] pb-12 sm:pb-16">
+      <div className="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-5 sm:space-y-6">
+        <div className="bg-batik-teal rounded-2xl p-5 sm:p-8 text-white ring-1 ring-[#bfdbfe]/40">
+          <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-white">
             Perbandingan Metode Prediksi
           </h1>
-          <p className="text-sm text-blue-100 mt-1.5 max-w-2xl">
+          <p className="text-xs sm:text-sm text-white/95 mt-1.5 max-w-2xl">
             Bandingkan hasil metode ARIMA dan DES untuk melihat metode mana yang paling dekat dengan data sebenarnya di tiap kecamatan.
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#1d4ed8]/25 p-5 flex flex-wrap gap-3 items-center justify-between">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="bg-white rounded-2xl border border-[#2b6cb0]/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-center sm:justify-between">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3">
             <label htmlFor="select-kec-banding" className="text-xs font-bold text-slate-700">
               Kecamatan
             </label>
@@ -244,7 +250,7 @@ function Perbandingan() {
               id="select-kec-banding"
               value={selectedKec}
               onChange={handleKecChange}
-              className="px-4 py-2.5 text-sm font-medium bg-[#F8FAFC] border border-[#1d4ed8]/30 rounded-xl text-slate-900 min-w-[220px]"
+              className="w-full sm:w-auto sm:min-w-[220px] min-h-[44px] sm:min-h-[40px] px-4 py-2.5 text-sm font-medium bg-[#F8FAFC] border border-[#2b6cb0]/30 rounded-xl text-slate-900"
             >
               <option value="">-- Pilih Kecamatan --</option>
               {kecamatan.map(k => (
@@ -257,7 +263,7 @@ function Perbandingan() {
             type="button"
             onClick={() => jalankanBandingkan(selectedKec)}
             disabled={loading || !selectedKec}
-            className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[40px] px-5 py-2 rounded-xl bg-[#1d4ed8] hover:bg-[#1e40af] disabled:opacity-50 text-white text-sm font-bold transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[40px] px-5 py-2 rounded-xl bg-[#2b6cb0] hover:bg-[#1e4e8c] disabled:opacity-50 text-white text-sm font-bold transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             {loading ? 'Menghitung...' : 'Bandingkan Ulang'}
@@ -265,7 +271,7 @@ function Perbandingan() {
         </div>
 
         {loading && (
-          <div className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-10 flex items-center justify-center gap-2.5 text-sm font-semibold text-[#1d4ed8]">
+          <div className="bg-white rounded-2xl border border-[#2b6cb0]/20 p-10 flex items-center justify-center gap-2.5 text-sm font-semibold text-[#2b6cb0]">
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             Membandingkan akurasi kedua metode...
           </div>
@@ -292,11 +298,11 @@ function Perbandingan() {
           <div className="space-y-6">
             <section
               aria-label="Kesimpulan perbandingan metode"
-              className="bg-white border border-[#1d4ed8]/30 border-l-4 border-l-[#1d4ed8] rounded-2xl px-5 py-4 space-y-1"
+              className="bg-white border border-[#2b6cb0]/30 border-l-4 border-l-[#2b6cb0] rounded-2xl px-5 py-4 space-y-1"
             >
               <div className="text-sm sm:text-base font-extrabold text-slate-900">
                 Untuk Kecamatan {namaKec}, metode paling akurat adalah{' '}
-                <span className="text-[#1d4ed8]">{bestInfo.singkat}</span>.
+                <span className="text-[#2b6cb0]">{bestInfo.singkat}</span>.
               </div>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
                 {bestAkurasi.ringkas} Semakin kecil angka kesalahannya, semakin akurat hasil perkiraannya.
@@ -304,11 +310,11 @@ function Perbandingan() {
             </section>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <MetodeCard hasil={hasilArima} accentBg="bg-[#1d4ed8]" />
+              <MetodeCard hasil={hasilArima} accentBg="bg-[#2b6cb0]" />
               <MetodeCard hasil={hasilDes}   accentBg="bg-slate-700" />
             </div>
 
-            <div className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 sm:p-6 space-y-3">
+            <div className="bg-white rounded-2xl border border-[#2b6cb0]/20 p-5 sm:p-6 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
@@ -318,51 +324,50 @@ function Perbandingan() {
                     Perbandingan garis data penduduk sebenarnya terhadap hasil prediksi ARIMA dan DES pada periode uji serta proyeksi 6 semester ke depan.
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#1d4ed8]/10 text-[#1d4ed8] border border-[#1d4ed8]/25">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#2b6cb0]/10 text-[#2b6cb0] border border-[#2b6cb0]/25">
                   <span aria-hidden="true">◆</span>
                   Terakurat: {bestName}
                 </span>
               </div>
               <div
                 role="img"
+                className="w-full h-[280px] sm:h-[360px]"
                 aria-label={`Grafik garis perbandingan data sebenarnya, prediksi ARIMA, dan prediksi DES untuk Kecamatan ${namaKec}. Metode terakurat adalah ${bestName}.`}
               >
-                <ResponsiveContainer width="100%" height={350}>
-                  <LineChart data={chartGabungan} margin={{ top: 10, right: 20, left: 18, bottom: 36 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartGabungan} margin={{ top: 8, right: 8, left: 0, bottom: 22 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                     <XAxis
                       dataKey="periode"
-                      tick={{ fontSize: 11 }}
-                      angle={-30}
-                      textAnchor="end"
-                      height={58}
-                      label={{ value: 'Periode (tahun-semester)', position: 'insideBottom', offset: -6, fontSize: 11, fill: '#475569' }}
+                      interval="preserveStartEnd"
+                      minTickGap={24}
+                      tick={{ fontSize: 10 }}
+                      label={{ value: 'Periode (tahun-semester)', position: 'insideBottom', offset: -14, fontSize: 10, fill: '#475569' }}
                     />
                     <YAxis
                       domain={['auto', 'auto']}
-                      tickFormatter={v => v.toLocaleString('id-ID')}
-                      tick={{ fontSize: 11 }}
-                      width={74}
-                      label={{ value: 'Jumlah penduduk (jiwa)', angle: -90, position: 'insideLeft', offset: -8, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
+                      tickFormatter={v => (v >= 1000 ? `${Math.round(v / 1000)}rb` : v)}
+                      tick={{ fontSize: 10 }}
+                      width={42}
                     />
                     <Tooltip
                       labelFormatter={label => formatPeriodePanjang(label)}
                       formatter={v => (v != null ? `${Number(v).toLocaleString('id-ID')} jiwa` : '-')}
                     />
-                    <Legend verticalAlign="top" height={34} />
+                    <Legend verticalAlign="top" wrapperStyle={{ fontSize: 11, paddingBottom: 8 }} />
                     {hasilArima.periode_forecast?.[0] && (
                       <>
                         <ReferenceArea
                           x1={hasilArima.periode_forecast[0]}
                           x2={hasilArima.periode_forecast[hasilArima.periode_forecast.length - 1]}
-                          fill="#1d4ed8"
+                          fill="#2b6cb0"
                           fillOpacity={0.05}
                         />
                         <ReferenceLine
                           x={hasilArima.periode_forecast[0]}
-                          stroke="#1d4ed8"
+                          stroke="#2b6cb0"
                           strokeDasharray="4 4"
-                          label={{ value: 'Mulai Prediksi', position: 'insideTopRight', fill: '#1d4ed8', fontSize: 11, fontWeight: 700 }}
+                          label={{ value: 'Mulai Prediksi', position: 'insideTopRight', fill: '#2b6cb0', fontSize: 11, fontWeight: 700 }}
                         />
                       </>
                     )}
@@ -379,11 +384,11 @@ function Perbandingan() {
                       type="monotone"
                       dataKey="arima"
                       name={bestName === 'ARIMA' ? 'Prediksi ARIMA (Terakurat ◆)' : 'Prediksi ARIMA'}
-                      stroke="#1d4ed8"
+                      stroke="#2b6cb0"
                       strokeWidth={bestName === 'ARIMA' ? 3.2 : 1.8}
                       strokeOpacity={bestName === 'ARIMA' ? 1 : 0.6}
                       strokeDasharray={bestName === 'ARIMA' ? '6 3' : '4 4'}
-                      dot={renderMethodDot('ARIMA', '#1d4ed8')}
+                      dot={renderMethodDot('ARIMA', '#2b6cb0')}
                       activeDot={{ r: bestName === 'ARIMA' ? 6 : 4 }}
                       connectNulls={false}
                     />
@@ -408,7 +413,7 @@ function Perbandingan() {
             </div>
 
             {hasilArima.evaluasi_per_fold?.length > 0 && hasilDes.evaluasi_per_fold?.length > 0 && (
-              <div className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 sm:p-6 space-y-3">
+              <div className="bg-white rounded-2xl border border-[#2b6cb0]/20 p-5 sm:p-6 space-y-3">
                 <div>
                   <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
                     Ringkasan Akurasi per Tahap Uji ({hasilArima.jumlah_fold} Tahap Berurutan)
@@ -417,15 +422,15 @@ function Perbandingan() {
                     {PENJELASAN_ISTILAH.tsCV} {PENJELASAN_ISTILAH.horizonBerbeda}
                   </p>
                 </div>
-                <div className="overflow-x-auto rounded-xl border border-[#1d4ed8]/20">
+                <div className="overflow-x-auto rounded-xl border border-[#2b6cb0]/20">
                   <table className="w-full text-xs sm:text-sm border-collapse tabular-nums">
                     <thead>
-                      <tr className="bg-[#1d4ed8] text-white">
-                        <th className="px-3.5 py-2.5 text-left font-bold">Tahap Uji</th>
-                        <th className="px-3.5 py-2.5 text-center font-bold">Data Latih</th>
-                        <th className="px-3.5 py-2.5 text-right font-bold">Kesalahan ARIMA (MAPE)</th>
-                        <th className="px-3.5 py-2.5 text-right font-bold">Kesalahan DES (MAPE)</th>
-                        <th className="px-3.5 py-2.5 text-center font-bold">Lebih Akurat</th>
+                      <tr className="bg-[#2b6cb0] text-white">
+                        <th className="px-3.5 py-2.5 text-left font-bold whitespace-nowrap">Tahap Uji</th>
+                        <th className="px-3.5 py-2.5 text-center font-bold whitespace-nowrap">Data Latih</th>
+                        <th className="px-3.5 py-2.5 text-right font-bold whitespace-nowrap">Kesalahan ARIMA (MAPE)</th>
+                        <th className="px-3.5 py-2.5 text-right font-bold whitespace-nowrap">Kesalahan DES (MAPE)</th>
+                        <th className="px-3.5 py-2.5 text-center font-bold whitespace-nowrap">Lebih Akurat</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -446,11 +451,11 @@ function Perbandingan() {
                           </tr>
                         );
                       })}
-                      <tr className="bg-[#1d4ed8]/10 font-extrabold text-slate-900">
+                      <tr className="bg-[#2b6cb0]/10 font-extrabold text-slate-900">
                         <td className="px-3.5 py-2.5" colSpan={2}>Rata-rata Seluruh Tahap Uji</td>
-                        <td className="px-3.5 py-2.5 text-right text-[#1d4ed8]">{hasilArima.evaluasi.MAPE}%</td>
+                        <td className="px-3.5 py-2.5 text-right text-[#2b6cb0]">{hasilArima.evaluasi.MAPE}%</td>
                         <td className="px-3.5 py-2.5 text-right text-amber-800">{hasilDes.evaluasi.MAPE}%</td>
-                        <td className="px-3.5 py-2.5 text-center text-[#1d4ed8]">{bestName}</td>
+                        <td className="px-3.5 py-2.5 text-center text-[#2b6cb0]">{bestName}</td>
                       </tr>
                     </tbody>
                   </table>
@@ -458,7 +463,7 @@ function Perbandingan() {
               </div>
             )}
 
-            <div className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 sm:p-6 space-y-3">
+            <div className="bg-white rounded-2xl border border-[#2b6cb0]/20 p-5 sm:p-6 space-y-3">
               <div>
                 <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
                   Perbandingan Prediksi ke Depan (6 Semester)
@@ -469,25 +474,27 @@ function Perbandingan() {
               </div>
               <div
                 role="img"
+                className="w-full h-[250px] sm:h-[290px]"
                 aria-label={`Grafik batang perbandingan prediksi jumlah penduduk Kecamatan ${namaKec} 6 semester ke depan antara metode ARIMA dan DES.`}
               >
-                <ResponsiveContainer width="100%" height={280}>
-                  <BarChart data={chartForecast} margin={{ top: 8, right: 20, left: 18, bottom: 26 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartForecast} margin={{ top: 8, right: 8, left: 0, bottom: 22 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                     <XAxis
                       dataKey="periode"
-                      tick={{ fontSize: 12 }}
-                      label={{ value: 'Periode (tahun-semester)', position: 'insideBottom', offset: -16, fontSize: 11, fill: '#475569' }}
+                      interval="preserveStartEnd"
+                      minTickGap={14}
+                      tick={{ fontSize: 10 }}
+                      label={{ value: 'Periode (tahun-semester)', position: 'insideBottom', offset: -14, fontSize: 10, fill: '#475569' }}
                     />
                     <YAxis
-                      tickFormatter={v => v.toLocaleString('id-ID')}
-                      tick={{ fontSize: 11 }}
-                      width={74}
-                      label={{ value: 'Jumlah penduduk (jiwa)', angle: -90, position: 'insideLeft', offset: -8, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
+                      tickFormatter={v => (v >= 1000 ? `${Math.round(v / 1000)}rb` : v)}
+                      tick={{ fontSize: 10 }}
+                      width={42}
                     />
                     <Tooltip formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
-                    <Legend verticalAlign="top" height={28} />
-                    <Bar dataKey="ARIMA" fill="#1d4ed8" name="Prediksi ARIMA" radius={[4, 4, 0, 0]} />
+                    <Legend verticalAlign="top" wrapperStyle={{ fontSize: 11, paddingBottom: 8 }} />
+                    <Bar dataKey="ARIMA" fill="#2b6cb0" name="Prediksi ARIMA" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="DES"   fill="#475569" name="Prediksi DES"   radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -497,7 +504,7 @@ function Perbandingan() {
               </p>
             </div>
 
-            <div className="bg-white rounded-2xl border border-[#1d4ed8]/20 overflow-hidden">
+            <div className="bg-white rounded-2xl border border-[#2b6cb0]/20 overflow-hidden">
               <button
                 type="button"
                 onClick={() => setShowDetailTeknis(prev => !prev)}
@@ -513,9 +520,9 @@ function Perbandingan() {
                   </div>
                 </div>
                 {showDetailTeknis ? (
-                  <ChevronUp className="w-5 h-5 text-[#1d4ed8] shrink-0" aria-hidden="true" />
+                  <ChevronUp className="w-5 h-5 text-[#2b6cb0] shrink-0" aria-hidden="true" />
                 ) : (
-                  <ChevronDown className="w-5 h-5 text-[#1d4ed8] shrink-0" aria-hidden="true" />
+                  <ChevronDown className="w-5 h-5 text-[#2b6cb0] shrink-0" aria-hidden="true" />
                 )}
               </button>
 
@@ -556,7 +563,7 @@ function Perbandingan() {
                           />
                           <Tooltip formatter={v => `${Number(v).toLocaleString('id-ID')} jiwa`} />
                           <Legend verticalAlign="top" height={28} />
-                          <Bar dataKey="ARIMA" fill="#1d4ed8" name="ARIMA" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="ARIMA" fill="#2b6cb0" name="ARIMA" radius={[4, 4, 0, 0]} />
                           <Bar dataKey="DES"   fill="#475569" name="DES"   radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
@@ -587,7 +594,7 @@ function Perbandingan() {
                           />
                           <Tooltip formatter={v => `${v}%`} />
                           <Legend verticalAlign="top" height={28} />
-                          <Bar dataKey="ARIMA" fill="#1d4ed8" name="ARIMA" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="ARIMA" fill="#2b6cb0" name="ARIMA" radius={[4, 4, 0, 0]} />
                           <Bar dataKey="DES"   fill="#475569" name="DES"   radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>

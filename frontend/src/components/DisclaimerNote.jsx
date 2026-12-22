@@ -12,7 +12,7 @@ export default function DisclaimerNote({ variant = 'light' }) {
       }`}
     >
       <Info
-        className={`w-4 h-4 shrink-0 mt-0.5 ${isDark ? 'text-blue-200' : 'text-[#1d4ed8]'}`}
+        className={`w-4 h-4 shrink-0 mt-0.5 ${isDark ? 'text-blue-200' : 'text-[#2b6cb0]'}`}
         aria-hidden="true"
       />
       <p>

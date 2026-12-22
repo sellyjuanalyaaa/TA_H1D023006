@@ -11,7 +11,7 @@ function App() {
     <BrowserRouter>
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[1200] focus:px-4 focus:py-2.5 focus:rounded-lg focus:bg-[#1d4ed8] focus:text-white focus:text-sm focus:font-bold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[1200] focus:px-4 focus:py-2.5 focus:rounded-lg focus:bg-[#2b6cb0] focus:text-white focus:text-sm focus:font-bold"
       >
         Lewati ke konten utama
       </a>

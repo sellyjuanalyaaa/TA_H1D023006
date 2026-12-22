@@ -41,9 +41,9 @@ function getLabelIcon(nama, isSelected = false, laju = undefined) {
   if (isSelected) {
     return L.divIcon({
       className: '',
-      html: `<div style="font-size:10.5px;font-weight:800;color:#ffffff;background:#1d4ed8;
+      html: `<div style="font-size:10.5px;font-weight:800;color:#ffffff;background:#2b6cb0;
         border:1.5px solid #ffffff;border-radius:999px;padding:2px 8px;
-        box-shadow:0 3px 10px rgba(30,58,138,0.4);white-space:nowrap;pointer-events:none;
+        box-shadow:0 3px 10px rgba(26, 54, 93,0.4);white-space:nowrap;pointer-events:none;
         transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:5px;">
         <span>${nama}</span>${showLaju ? `<span style="background:rgba(255,255,255,0.2);padding:0 5px;border-radius:999px;font-size:9.5px;">${lajuStr}</span>` : ''}
       </div>`,
@@ -217,12 +217,12 @@ function Peta() {
 
   const getColorJumlah = (jumlah) => {
     if (!jumlah) return '#cbd5e1';
-    if (jumlah > 150000) return '#1e3a8a';
-    if (jumlah > 100000) return '#1d4ed8';
-    if (jumlah > 75000)  return '#2563eb';
-    if (jumlah > 50000)  return '#60a5fa';
-    if (jumlah > 30000)  return '#93c5fd';
-    return '#dbeafe';
+    if (jumlah > 150000) return '#1a365d';
+    if (jumlah > 100000) return '#2b6cb0';
+    if (jumlah > 75000)  return '#4299e1';
+    if (jumlah > 50000)  return '#63b3ed';
+    if (jumlah > 30000)  return '#90cdf4';
+    return '#ebf8ff';
   };
 
   const getColorLaju = (laju) => {
@@ -363,7 +363,7 @@ function Peta() {
         if (!isSelected) {
           layer.setStyle({
             weight: 2.5,
-            color: '#1e3a8a',
+            color: '#1a365d',
             fillOpacity: 0.95,
           });
           if (layer.bringToFront) layer.bringToFront();
@@ -398,12 +398,12 @@ function Peta() {
   }, [geoData, selectedKec]);
 
   const legendaJumlah = [
-    { color: '#1e3a8a', symbol: '■', label: '> 150.000 jiwa' },
-    { color: '#1d4ed8', symbol: '■', label: '100.001 - 150.000 jiwa' },
-    { color: '#2563eb', symbol: '■', label: '75.001 - 100.000 jiwa' },
-    { color: '#60a5fa', symbol: '■', label: '50.001 - 75.000 jiwa' },
-    { color: '#93c5fd', symbol: '■', label: '30.001 - 50.000 jiwa' },
-    { color: '#dbeafe', symbol: '■', label: '≤ 30.000 jiwa' },
+    { color: '#1a365d', symbol: '■', label: '> 150.000 jiwa' },
+    { color: '#2b6cb0', symbol: '■', label: '100.001 - 150.000 jiwa' },
+    { color: '#4299e1', symbol: '■', label: '75.001 - 100.000 jiwa' },
+    { color: '#63b3ed', symbol: '■', label: '50.001 - 75.000 jiwa' },
+    { color: '#90cdf4', symbol: '■', label: '30.001 - 50.000 jiwa' },
+    { color: '#ebf8ff', symbol: '■', label: '≤ 30.000 jiwa' },
     { color: '#cbd5e1', symbol: '□', label: 'Tidak ada data' },
   ];
 
@@ -462,28 +462,28 @@ function Peta() {
     : '2.249,28 km²';
 
   return (
-    <div className="min-h-screen bg-batik-teal py-7 sm:py-9 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-batik-teal py-5 sm:py-9 px-3.5 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-5">
 
         {/* Header Peta */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 text-white">
           <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-white">
               Peta Persebaran Penduduk Kabupaten Cilacap
             </h1>
-            <p className="text-sm text-blue-100 mt-1">
+            <p className="text-xs sm:text-sm text-white/95 mt-1">
               Klik kecamatan pada peta untuk melihat data penduduk, laju pertumbuhan, dan prediksi 6 semester ke depan.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 lg:justify-end lg:ml-auto shrink-0">
-            <div className="inline-flex p-1 rounded-xl bg-[#1e40af] border border-white/20">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 lg:justify-end lg:ml-auto shrink-0 w-full lg:w-auto">
+            <div className="grid grid-cols-2 sm:inline-flex p-1 rounded-xl bg-[#1e4e8c] border border-white/20 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setMode('jumlah')}
-                className={`min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
+                className={`min-h-[44px] sm:min-h-[38px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
                   mode === 'jumlah'
-                    ? 'bg-white text-[#1d4ed8]'
+                    ? 'bg-white text-[#2b6cb0]'
                     : 'text-white/90 hover:text-white'
                 }`}
               >
@@ -492,9 +492,9 @@ function Peta() {
               <button
                 type="button"
                 onClick={() => setMode('laju')}
-                className={`min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
+                className={`min-h-[44px] sm:min-h-[38px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-colors ${
                   mode === 'laju'
-                    ? 'bg-white text-[#1d4ed8]'
+                    ? 'bg-white text-[#2b6cb0]'
                     : 'text-white/90 hover:text-white'
                 }`}
               >
@@ -506,7 +506,7 @@ function Peta() {
               type="button"
               onClick={handleUnduhPdf}
               disabled={downloadingPdf}
-              className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-[#ffffff] hover:bg-[#e0e7ff] disabled:opacity-60 text-slate-950 text-xs sm:text-sm font-extrabold transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-[#ffffff] hover:bg-[#e0e7ff] disabled:opacity-60 text-slate-950 text-xs sm:text-sm font-extrabold transition-colors"
             >
               {downloadingPdf ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -527,9 +527,9 @@ function Peta() {
         {/* Grid Peta + Panel Detail Kanan (khusus mode Jumlah Penduduk) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           <div className={`${mode === 'laju' ? 'lg:col-span-12' : 'lg:col-span-8'} flex flex-col`}>
-            <div className="rounded-2xl border-2 border-[#ffffff] bg-[#1e40af]/70 p-2.5 flex-1 flex flex-col">
+            <div className="rounded-2xl border-2 border-[#ffffff] bg-[#1e4e8c]/70 p-2.5 flex-1 flex flex-col">
               {loading && (
-                <div className="mb-2 flex items-center gap-2 px-3 py-2 rounded-xl bg-white text-[#1d4ed8] text-xs font-bold">
+                <div className="mb-2 flex items-center gap-2 px-3 py-2 rounded-xl bg-white text-[#2b6cb0] text-xs font-bold">
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                   Memuat data peta...
                 </div>
@@ -538,9 +538,13 @@ function Peta() {
               <div
                 role="region"
                 aria-label={`Peta interaktif 24 kecamatan Kabupaten Cilacap menampilkan ${mode === 'jumlah' ? 'jumlah penduduk dalam jiwa' : 'laju pertumbuhan penduduk dalam persen per semester'}`}
-                className="relative z-0 isolate rounded-xl overflow-hidden flex-1 min-h-[560px]"
+                className="relative z-0 isolate rounded-xl overflow-hidden lg:flex-1 min-h-[380px] sm:min-h-[480px] lg:min-h-[560px]"
               >
-                <MapContainer center={[-7.4, 108.98]} zoom={9} style={{ height: '100%', minHeight: '560px', width: '100%' }}>
+                <MapContainer
+                  center={[-7.4, 108.98]}
+                  zoom={9}
+                  className="h-[380px] sm:h-[480px] lg:h-full lg:min-h-[560px] w-full"
+                >
                   <TileLayer
                     attribution='&copy; OpenStreetMap contributors'
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -553,7 +557,7 @@ function Peta() {
                         data={geoData}
                         interactive={false}
                         style={{
-                          color: '#1e3a8a',
+                          color: '#1a365d',
                           weight: 6,
                           opacity: 0.95,
                           fill: false,
@@ -594,7 +598,7 @@ function Peta() {
                   <button
                     type="button"
                     onClick={handleResetPeta}
-                    className="absolute top-3 right-3 z-[400] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 hover:bg-white text-[#1d4ed8] border border-[#1d4ed8]/30 shadow-md text-xs font-extrabold transition-colors"
+                    className="absolute top-3 right-3 z-[400] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 hover:bg-white text-[#2b6cb0] border border-[#2b6cb0]/30 shadow-md text-xs font-extrabold transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     Reset Peta
@@ -602,7 +606,7 @@ function Peta() {
                 )}
               </div>
 
-              <div className="pt-2 pb-0.5 text-center text-xs text-blue-100/90">
+              <div className="pt-2 pb-0.5 text-center text-xs text-white/95">
                 Peta Interaktif 24 Kecamatan Kabupaten Cilacap
               </div>
             </div>
@@ -610,10 +614,10 @@ function Peta() {
 
           {/* Panel Detail Kanan (hanya tampil pada mode Jumlah Penduduk) */}
           {mode === 'jumlah' && (
-            <div className="lg:col-span-4 bg-white rounded-2xl p-5 sm:p-6 flex flex-col gap-4 border border-[#1d4ed8]/20">
+            <div className="lg:col-span-4 bg-white rounded-2xl p-5 sm:p-6 flex flex-col gap-4 border border-[#2b6cb0]/20">
               <div className="pb-3 border-b border-slate-100 space-y-3">
-                <div className="rounded-xl border border-[#1d4ed8]/35 px-4 py-2.5 text-center bg-[#F8FAFC]">
-                  <h2 className="text-sm font-extrabold text-[#1d4ed8]">
+                <div className="rounded-xl border border-[#2b6cb0]/35 px-4 py-2.5 text-center bg-[#F8FAFC]">
+                  <h2 className="text-sm font-extrabold text-[#2b6cb0]">
                     {selectedKec ? `Demografi Kec. ${selectedKec.nama_kecamatan}` : 'Detail Kecamatan'}
                   </h2>
                 </div>
@@ -629,7 +633,7 @@ function Peta() {
                       const found = kecamatan.find((k) => String(k.id) === e.target.value);
                       if (found) handleSelectKec(found);
                     }}
-                    className="w-full px-3.5 py-2 text-xs font-semibold bg-[#F8FAFC] border border-[#1d4ed8]/30 rounded-xl text-slate-800"
+                    className="w-full px-3.5 py-2 text-xs font-semibold bg-[#F8FAFC] border border-[#2b6cb0]/30 rounded-xl text-slate-800"
                   >
                     <option value="">-- Pilih kecamatan di sini --</option>
                     {kecamatan.map((k) => (
@@ -645,10 +649,10 @@ function Peta() {
                     Klik salah satu wilayah kecamatan pada peta di sebelah kiri, atau pilih dari daftar di atas untuk menampilkan jumlah penduduk terbaru, laju pertumbuhan per semester, dan perkiraan 6 semester ke depan.
                   </p>
 
-                  <div className="rounded-xl border border-[#1d4ed8]/20 bg-[#F8FAFC] p-4 space-y-1 tabular-nums">
+                  <div className="rounded-xl border border-[#2b6cb0]/20 bg-[#F8FAFC] p-4 space-y-1 tabular-nums">
                     <div className="text-xs font-semibold text-slate-600">Keseluruhan Wilayah</div>
                     <div className="text-xl font-extrabold text-slate-900">{totalLuasFormatted}</div>
-                    <div className="text-xs font-semibold text-[#1d4ed8]">24 Kecamatan · Kabupaten Cilacap</div>
+                    <div className="text-xs font-semibold text-[#2b6cb0]">24 Kecamatan · Kabupaten Cilacap</div>
                   </div>
                 </div>
               ) : (
@@ -669,7 +673,7 @@ function Peta() {
                       <div className="mt-0.5">
                         <span
                           className={`text-2xl font-extrabold ${
-                            selectedInfo.laju >= 0 ? 'text-[#1d4ed8]' : 'text-amber-700'
+                            selectedInfo.laju >= 0 ? 'text-[#2b6cb0]' : 'text-amber-700'
                           }`}
                         >
                           {selectedInfo.laju >= 0 ? '▲ ' : '▼ '}
@@ -688,7 +692,7 @@ function Peta() {
 
                   <div className="pt-3.5 flex-1 flex flex-col">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-[#1d4ed8]">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-[#2b6cb0]">
                         Prediksi 6 Semester
                       </span>
                       {selectedPred && (
@@ -699,7 +703,7 @@ function Peta() {
                     </div>
 
                     {loadingPred && (
-                      <div className="flex-1 flex items-center justify-center gap-2 py-6 text-xs font-semibold text-[#1d4ed8]">
+                      <div className="flex-1 flex items-center justify-center gap-2 py-6 text-xs font-semibold text-[#2b6cb0]">
                         <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                         Menghitung prediksi...
                       </div>
@@ -714,10 +718,10 @@ function Peta() {
 
                     {!loadingPred && !errorPred && selectedPred && (
                       <>
-                        <div className="overflow-hidden rounded-xl border border-[#1d4ed8]/20">
+                        <div className="overflow-hidden rounded-xl border border-[#2b6cb0]/20">
                           <table className="w-full text-xs border-collapse">
                             <thead>
-                              <tr className="bg-[#1d4ed8] text-white">
+                              <tr className="bg-[#2b6cb0] text-white">
                                 <th className="px-3 py-2 text-left font-bold">Periode</th>
                                 <th className="px-3 py-2 text-right font-bold">Prediksi</th>
                                 <th className="px-3 py-2 text-right font-bold">Selisih</th>
@@ -735,7 +739,7 @@ function Peta() {
                                     </td>
                                     <td
                                       className={`px-3 py-2 text-right font-bold ${
-                                        selisih >= 0 ? 'text-[#1d4ed8]' : 'text-amber-700'
+                                        selisih >= 0 ? 'text-[#2b6cb0]' : 'text-amber-700'
                                       }`}
                                     >
                                       {tanda}{selisih.toLocaleString('id-ID')}
@@ -748,7 +752,7 @@ function Peta() {
                         </div>
 
                         <div className="mt-2.5 text-xs text-slate-600 flex items-center justify-between">
-                          <span>Metode otomatis: <strong className="text-[#1d4ed8]">{selectedPred.metode}</strong></span>
+                          <span>Metode otomatis: <strong className="text-[#2b6cb0]">{selectedPred.metode}</strong></span>
                           <span>Meleset {selectedPred.evaluasi.MAPE.toFixed(2)}%</span>
                         </div>
                       </>
@@ -777,7 +781,7 @@ function Peta() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto shrink-0">
                 <label htmlFor="filter-kec-laju" className="text-xs font-semibold text-slate-600">
                   Filter Kecamatan:
                 </label>
@@ -792,7 +796,7 @@ function Peta() {
                     const found = kecamatan.find((k) => String(k.id) === e.target.value);
                     if (found) handleSelectKec(found);
                   }}
-                  className="px-3.5 py-2 text-xs font-semibold bg-[#F8FAFC] border border-violet-300 rounded-xl text-slate-800 min-w-[210px]"
+                  className="w-full sm:w-auto sm:min-w-[210px] min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-semibold bg-[#F8FAFC] border border-violet-300 rounded-xl text-slate-800"
                 >
                   <option value="">Semua Kecamatan (24 Kecamatan)</option>
                   {kecamatan.map((k) => (
@@ -804,7 +808,7 @@ function Peta() {
                   <button
                     type="button"
                     onClick={handleResetPeta}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-bold transition-colors"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-bold transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     Semua Kecamatan
@@ -818,38 +822,33 @@ function Peta() {
                 <div
                   role="img"
                   aria-label="Grafik batang laju pertumbuhan penduduk terbaru 24 kecamatan di Kabupaten Cilacap dalam persen per semester"
-                  className="w-full h-[360px]"
+                  className="w-full h-[300px] sm:h-[360px]"
                 >
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={chartLajuSemua}
-                      margin={{ top: 12, right: 20, left: 16, bottom: 72 }}
+                      margin={{ top: 10, right: 8, left: 0, bottom: 56 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                       <XAxis
                         dataKey="nama"
-                        interval={0}
-                        angle={-40}
+                        interval="preserveStartEnd"
+                        minTickGap={4}
+                        angle={-45}
                         textAnchor="end"
-                        height={80}
-                        tick={{ fontSize: 11, fill: '#334155' }}
+                        height={68}
+                        tick={{ fontSize: 9.5, fill: '#334155' }}
                         label={{
                           value: 'Kecamatan',
                           position: 'insideBottom',
-                          offset: -6,
-                          style: { fontSize: 12, fontWeight: 700, fill: '#334155' },
+                          offset: -4,
+                          style: { fontSize: 11, fontWeight: 700, fill: '#334155' },
                         }}
                       />
                       <YAxis
-                        tick={{ fontSize: 11, fill: '#334155' }}
+                        width={40}
+                        tick={{ fontSize: 10, fill: '#334155' }}
                         tickFormatter={(v) => `${v}%`}
-                        label={{
-                          value: 'Laju Pertumbuhan (% / semester)',
-                          angle: -90,
-                          position: 'insideLeft',
-                          offset: -4,
-                          style: { textAnchor: 'middle', fontSize: 11, fontWeight: 700, fill: '#334155' },
-                        }}
                       />
                       <ReferenceLine y={0} stroke="#64748b" strokeDasharray="4 4" strokeWidth={1.5} />
                       <Tooltip
@@ -961,38 +960,30 @@ function Peta() {
                   <div
                     role="img"
                     aria-label={`Grafik garis tren laju pertumbuhan penduduk per semester Kecamatan ${selectedKec.nama_kecamatan} dalam persen per semester`}
-                    className="w-full h-[320px]"
+                    className="w-full h-[260px] sm:h-[320px]"
                   >
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart
                         data={chartRiwayatLaju}
-                        margin={{ top: 14, right: 24, left: 16, bottom: 52 }}
+                        margin={{ top: 10, right: 10, left: 0, bottom: 22 }}
                       >
                         <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                         <XAxis
                           dataKey="periode"
-                          interval={0}
-                          angle={-35}
-                          textAnchor="end"
-                          height={60}
-                          tick={{ fontSize: 11, fill: '#334155' }}
+                          interval="preserveStartEnd"
+                          minTickGap={22}
+                          tick={{ fontSize: 10, fill: '#334155' }}
                           label={{
                             value: 'Periode (tahun-semester)',
                             position: 'insideBottom',
-                            offset: -4,
-                            style: { fontSize: 12, fontWeight: 700, fill: '#334155' },
+                            offset: -14,
+                            style: { fontSize: 10, fontWeight: 700, fill: '#334155' },
                           }}
                         />
                         <YAxis
-                          tick={{ fontSize: 11, fill: '#334155' }}
+                          width={40}
+                          tick={{ fontSize: 10, fill: '#334155' }}
                           tickFormatter={(v) => `${v}%`}
-                          label={{
-                            value: 'Laju Pertumbuhan (% / semester)',
-                            angle: -90,
-                            position: 'insideLeft',
-                            offset: -4,
-                            style: { textAnchor: 'middle', fontSize: 11, fontWeight: 700, fill: '#334155' },
-                          }}
                         />
                         <ReferenceLine y={0} stroke="#64748b" strokeDasharray="4 4" strokeWidth={1.5} />
                         <Tooltip
@@ -1061,7 +1052,7 @@ function Peta() {
         )}
 
         {/* Legenda di bawah peta */}
-        <div className="bg-white rounded-2xl p-5 border border-[#1d4ed8]/20">
+        <div className="bg-white rounded-2xl p-5 border border-[#2b6cb0]/20">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-2.5">
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
@@ -1085,7 +1076,7 @@ function Peta() {
               </div>
             </div>
 
-            <div className="lg:max-w-xs border-l-2 border-[#1d4ed8] pl-3.5 text-xs text-slate-700 leading-relaxed shrink-0">
+            <div className="lg:max-w-xs border-l-2 border-[#2b6cb0] pl-3.5 text-xs text-slate-700 leading-relaxed shrink-0">
               Wilayah Kabupaten Cilacap seluas <strong>{totalLuasFormatted}</strong> (24 kecamatan).{' '}
               {mode === 'jumlah'
                 ? 'Semakin gelap warna biru menunjukkan jumlah penduduk semakin besar.'

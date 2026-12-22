@@ -77,10 +77,10 @@ async function downloadCsv(url, fallbackFilename, onUnauthorized = null) {
 }
 
 const inputClass =
-  'w-full px-3.5 py-2.5 text-sm bg-[#F8FAFC] border border-[#1d4ed8]/25 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#1d4ed8]/30 focus:border-[#1d4ed8] transition-colors';
+  'w-full px-3.5 py-2.5 text-sm bg-[#F8FAFC] border border-[#2b6cb0]/25 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#2b6cb0]/30 focus:border-[#2b6cb0] transition-colors';
 
 const btnPrimaryClass =
-  'inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] bg-[#1d4ed8] hover:bg-[#1e40af] disabled:opacity-50 text-white px-4 py-2 rounded-xl font-bold text-sm shadow-xs transition-colors';
+  'inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] bg-[#2b6cb0] hover:bg-[#1e4e8c] disabled:opacity-50 text-white px-4 py-2 rounded-xl font-bold text-sm shadow-xs transition-colors';
 
 const btnSecondaryClass =
   'inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[32px] bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors';
@@ -147,9 +147,9 @@ function Modal({ title, onClose, children }) {
       aria-label={title}
       className="fixed inset-0 bg-slate-900/55 flex items-center justify-center z-[1200] p-4"
     >
-      <div className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div className="bg-white rounded-2xl border border-[#2b6cb0]/20 p-4 sm:p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
-          <h3 className="text-base font-extrabold text-[#1d4ed8]">{title}</h3>
+          <h3 className="text-base font-extrabold text-[#2b6cb0]">{title}</h3>
           <button
             type="button"
             onClick={onClose}
@@ -200,7 +200,7 @@ function Login({ onLogin }) {
     <div className="min-h-[calc(100vh-4rem)] bg-batik-teal flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl border border-[#C8B682]/40 p-8 sm:p-10 w-full max-w-md shadow-2xl">
         <div className="text-center mb-7">
-          <div className="w-14 h-14 mx-auto mb-3 rounded-xl bg-[#1d4ed8]/10 text-[#1d4ed8] flex items-center justify-center ring-1 ring-[#1d4ed8]/20">
+          <div className="w-14 h-14 mx-auto mb-3 rounded-xl bg-[#2b6cb0]/10 text-[#2b6cb0] flex items-center justify-center ring-1 ring-[#2b6cb0]/20">
             <Lock className="w-7 h-7" aria-hidden="true" />
           </div>
           <h1 className="text-xl font-extrabold text-slate-900">Admin Panel</h1>
@@ -407,7 +407,7 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
           type="button"
           onClick={unduhCsv}
           disabled={downloadingCsv}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] bg-white hover:bg-[#1d4ed8]/8 disabled:opacity-50 text-[#1d4ed8] border border-[#1d4ed8]/35 px-4 py-2 rounded-xl font-bold text-sm transition-colors"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] bg-white hover:bg-[#2b6cb0]/8 disabled:opacity-50 text-[#2b6cb0] border border-[#2b6cb0]/35 px-4 py-2 rounded-xl font-bold text-sm transition-colors"
         >
           {downloadingCsv ? (
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -423,7 +423,7 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
             setImportResult(null);
             setImportModal(true);
           }}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] bg-white hover:bg-[#1d4ed8]/8 text-[#1d4ed8] border border-[#1d4ed8]/35 px-4 py-2 rounded-xl font-bold text-sm transition-colors"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] bg-white hover:bg-[#2b6cb0]/8 text-[#2b6cb0] border border-[#2b6cb0]/35 px-4 py-2 rounded-xl font-bold text-sm transition-colors"
         >
           <Upload className="w-4 h-4" aria-hidden="true" />
           Import CSV
@@ -434,11 +434,11 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-[#1d4ed8]/20 bg-white p-10 text-center text-sm text-slate-500">
+        <div className="rounded-2xl border border-[#2b6cb0]/20 bg-white p-10 text-center text-sm text-slate-500">
           Memuat data penduduk...
         </div>
       ) : groupedByKec.length === 0 ? (
-        <div className="rounded-2xl border border-[#1d4ed8]/20 bg-white p-10 text-center text-sm text-slate-500">
+        <div className="rounded-2xl border border-[#2b6cb0]/20 bg-white p-10 text-center text-sm text-slate-500">
           Belum ada data
         </div>
       ) : (
@@ -448,13 +448,13 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
             return (
               <div
                 key={grp.kecamatan_id}
-                className="rounded-2xl border border-[#1d4ed8]/20 bg-white overflow-hidden"
+                className="rounded-2xl border border-[#2b6cb0]/20 bg-white overflow-hidden"
               >
                 <button
                   type="button"
                   onClick={() => toggleKec(grp.kecamatan_id)}
                   aria-expanded={isOpen}
-                  className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-[#1d4ed8]/5 transition-colors"
+                  className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-[#2b6cb0]/5 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="font-extrabold text-sm text-slate-900">{grp.nama}</span>
@@ -467,7 +467,7 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
                         Terbaru: <strong className="text-slate-900">{fmt(grp.terbaru)}</strong> jiwa
                       </span>
                     )}
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#1d4ed8]">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2b6cb0]">
                       {isOpen ? 'Tutup' : 'Lihat Data'}
                       {isOpen ? (
                         <ChevronUp className="w-4 h-4" aria-hidden="true" />
@@ -482,7 +482,7 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
                   <div className="border-t border-slate-100 overflow-x-auto">
                     <table className="w-full border-collapse text-sm tabular-nums">
                       <thead>
-                        <tr className="bg-[#1d4ed8] text-white">
+                        <tr className="bg-[#2b6cb0] text-white">
                           {['ID', 'Sem', 'Tahun', 'Jumlah Penduduk', 'Aksi'].map((h) => (
                             <th key={h} className="px-3.5 py-2.5 text-left text-xs font-bold uppercase tracking-wider whitespace-nowrap">
                               {h}
@@ -492,7 +492,7 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {grp.rows.map((row, idx) => (
-                          <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'} hover:bg-[#1d4ed8]/5 transition-colors`}>
+                          <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'} hover:bg-[#2b6cb0]/5 transition-colors`}>
                             <td className="px-3.5 py-2 text-slate-500">{row.id}</td>
                             <td className="px-3.5 py-2 text-slate-700">{row.semester}</td>
                             <td className="px-3.5 py-2 text-slate-700">{row.tahun}</td>
@@ -527,7 +527,7 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
               {kecamatanList.map(k => <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>)}
             </select>
           </FormField>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormField label="Semester">
               <select className={inputClass} value={form.semester} onChange={e => setForm(p => ({ ...p, semester: Number(e.target.value) }))}>
                 <option value={1}>1</option>
@@ -551,9 +551,9 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
       {importModal && (
         <Modal title="Import Data Penduduk (CSV)" onClose={() => setImportModal(false)}>
           <div className="space-y-4">
-            <div className="rounded-xl bg-[#F8FAFC] border border-[#1d4ed8]/20 p-4 space-y-2.5">
+            <div className="rounded-xl bg-[#F8FAFC] border border-[#2b6cb0]/20 p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-2 text-xs font-extrabold text-[#1d4ed8]">
+                <div className="flex items-center gap-2 text-xs font-extrabold text-[#2b6cb0]">
                   <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
                   <span>1. Unduh Template Import</span>
                 </div>
@@ -561,7 +561,7 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
                   type="button"
                   onClick={unduhTemplate}
                   disabled={downloadingTemplate}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1d4ed8] hover:bg-[#1e40af] disabled:opacity-50 text-white text-xs font-bold transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2b6cb0] hover:bg-[#1e4e8c] disabled:opacity-50 text-white text-xs font-bold transition-colors"
                 >
                   {downloadingTemplate ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -584,7 +584,7 @@ function TabDataPenduduk({ kecamatanList, onUnauthorized }) {
                   setImportFile(e.target.files?.[0] || null);
                   setImportResult(null);
                 }}
-                className="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#1d4ed8]/10 file:text-[#1d4ed8] hover:file:bg-[#1d4ed8]/20 border border-[#1d4ed8]/25 rounded-xl p-2 bg-[#F8FAFC]"
+                className="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#2b6cb0]/10 file:text-[#2b6cb0] hover:file:bg-[#2b6cb0]/20 border border-[#2b6cb0]/25 rounded-xl p-2 bg-[#F8FAFC]"
               />
             </FormField>
 
@@ -745,10 +745,10 @@ function TabDinamika({ kecamatanList, onUnauthorized }) {
         <span className="text-xs font-bold text-slate-600 ml-auto">{data.length} baris</span>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-[#1d4ed8]/20">
+      <div className="overflow-x-auto rounded-2xl border border-[#2b6cb0]/20">
         <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
-            <tr className="bg-[#1d4ed8] text-white">
+            <tr className="bg-[#2b6cb0] text-white">
               {['ID','Kecamatan','Tahun','Kelahiran','Kematian','Migrasi Masuk','Migrasi Keluar','Pertumbuhan Alami','Migrasi Neto','Aksi'].map(h => (
                 <th key={h} className="px-3.5 py-3 text-left text-xs font-bold uppercase tracking-wider whitespace-nowrap">
                   {h}
@@ -762,7 +762,7 @@ function TabDinamika({ kecamatanList, onUnauthorized }) {
             ) : data.length === 0 ? (
               <tr><td colSpan={10} className="p-8 text-center text-slate-500">Belum ada data</td></tr>
             ) : data.map((row, idx) => (
-              <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'} hover:bg-[#1d4ed8]/5 transition-colors`}>
+              <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'} hover:bg-[#2b6cb0]/5 transition-colors`}>
                 <td className="px-3.5 py-2.5 text-slate-500">{row.id}</td>
                 <td className="px-3.5 py-2.5 font-medium text-slate-800">{kecNama(row.kecamatan_id)}</td>
                 <td className="px-3.5 py-2.5 text-slate-700">{row.tahun}</td>
@@ -799,7 +799,7 @@ function TabDinamika({ kecamatanList, onUnauthorized }) {
           <FormField label="Tahun">
             <input className={inputClass} type="number" value={form.tahun} onChange={e => setForm(p => ({ ...p, tahun: Number(e.target.value) }))} />
           </FormField>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {fields.map(f => (
               <FormField key={f.key} label={f.label}>
                 <input
@@ -812,9 +812,9 @@ function TabDinamika({ kecamatanList, onUnauthorized }) {
               </FormField>
             ))}
           </div>
-          <div className="bg-[#1d4ed8]/8 border border-[#1d4ed8]/15 px-4 py-2.5 rounded-xl text-xs text-slate-700 mt-1">
-            Pertumbuhan alami: <strong className="text-[#1d4ed8]">{((form.kelahiran || 0) - (form.kematian || 0)).toLocaleString('id-ID')}</strong> &nbsp;|&nbsp;
-            Migrasi neto: <strong className="text-[#1d4ed8]">{((form.migrasi_masuk || 0) - (form.migrasi_keluar || 0)).toLocaleString('id-ID')}</strong>
+          <div className="bg-[#2b6cb0]/8 border border-[#2b6cb0]/15 px-4 py-2.5 rounded-xl text-xs text-slate-700 mt-1">
+            Pertumbuhan alami: <strong className="text-[#2b6cb0]">{((form.kelahiran || 0) - (form.kematian || 0)).toLocaleString('id-ID')}</strong> &nbsp;|&nbsp;
+            Migrasi neto: <strong className="text-[#2b6cb0]">{((form.migrasi_masuk || 0) - (form.migrasi_keluar || 0)).toLocaleString('id-ID')}</strong>
           </div>
           <div className="flex justify-end gap-2.5 mt-6">
             <button className={btnSecondaryClass} onClick={() => setModal(null)}>Batal</button>
@@ -919,10 +919,10 @@ function TabAgama({ kecamatanList, onUnauthorized }) {
         <span className="text-xs font-bold text-slate-500 ml-auto">{data.length} kecamatan</span>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-[#1d4ed8]/20">
+      <div className="overflow-x-auto rounded-2xl border border-[#2b6cb0]/20">
         <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
-            <tr className="bg-[#1d4ed8] text-white">
+            <tr className="bg-[#2b6cb0] text-white">
               {['Kecamatan','Islam','Kristen','Katolik','Hindu','Budha','Konghucu','Kepercayaan','Total','Aksi'].map(h => (
                 <th key={h} className="px-3.5 py-3 text-left text-xs font-bold uppercase tracking-wider whitespace-nowrap">
                   {h}
@@ -936,7 +936,7 @@ function TabAgama({ kecamatanList, onUnauthorized }) {
             ) : data.length === 0 ? (
               <tr><td colSpan={10} className="p-8 text-center text-slate-500">Belum ada data</td></tr>
             ) : data.map((row, idx) => (
-              <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'} hover:bg-[#1d4ed8]/5 transition-colors`}>
+              <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'} hover:bg-[#2b6cb0]/5 transition-colors`}>
                 <td className="px-3.5 py-2.5 font-bold text-slate-900">{kecNama(row.kecamatan_id)}</td>
                 {agamaFields.map(f => (
                   <td key={f} className="px-3.5 py-2.5 text-slate-700">{fmt(row[f])}</td>
@@ -966,7 +966,7 @@ function TabAgama({ kecamatanList, onUnauthorized }) {
               {kecamatanList.map(k => <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>)}
             </select>
           </FormField>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {agamaFields.map(f => (
               <FormField key={f} label={f.charAt(0).toUpperCase() + f.slice(1)}>
                 <input
@@ -979,8 +979,8 @@ function TabAgama({ kecamatanList, onUnauthorized }) {
               </FormField>
             ))}
           </div>
-          <div className="bg-[#1d4ed8]/8 border border-[#1d4ed8]/15 px-4 py-2.5 rounded-xl text-xs text-slate-700 mt-1">
-            Total otomatis: <strong className="text-[#1d4ed8]">{totalForm.toLocaleString('id-ID')}</strong>
+          <div className="bg-[#2b6cb0]/8 border border-[#2b6cb0]/15 px-4 py-2.5 rounded-xl text-xs text-slate-700 mt-1">
+            Total otomatis: <strong className="text-[#2b6cb0]">{totalForm.toLocaleString('id-ID')}</strong>
           </div>
           <div className="flex justify-end gap-2.5 mt-6">
             <button className={btnSecondaryClass} onClick={() => setModal(null)}>Batal</button>
@@ -1092,10 +1092,10 @@ function TabUsia({ kecamatanList, onUnauthorized }) {
         <span className="text-xs font-bold text-slate-500 ml-auto">{data.length} kecamatan</span>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-[#1d4ed8]/20">
+      <div className="overflow-x-auto rounded-2xl border border-[#2b6cb0]/20">
         <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
-            <tr className="bg-[#1d4ed8] text-white">
+            <tr className="bg-[#2b6cb0] text-white">
               {['Kecamatan','Usia Muda','Usia Produktif','Usia Lansia','Laki-laki','Perempuan','Total','Aksi'].map(h => (
                 <th key={h} className="px-3.5 py-3 text-left text-xs font-bold uppercase tracking-wider whitespace-nowrap">
                   {h}
@@ -1109,7 +1109,7 @@ function TabUsia({ kecamatanList, onUnauthorized }) {
             ) : data.length === 0 ? (
               <tr><td colSpan={8} className="p-8 text-center text-slate-500">Belum ada data</td></tr>
             ) : data.map((row, idx) => (
-              <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'} hover:bg-[#1d4ed8]/5 transition-colors`}>
+              <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'} hover:bg-[#2b6cb0]/5 transition-colors`}>
                 <td className="px-3.5 py-2.5 font-bold text-slate-900">{kecNama(row.kecamatan_id)}</td>
                 <td className="px-3.5 py-2.5 text-slate-700">{fmt(row.usia_muda)}</td>
                 <td className="px-3.5 py-2.5 text-slate-700">{fmt(row.usia_produktif)}</td>
@@ -1151,7 +1151,7 @@ function TabUsia({ kecamatanList, onUnauthorized }) {
               {kecamatanList.map(k => <option key={k.id} value={k.id}>{k.nama_kecamatan}</option>)}
             </select>
           </FormField>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {usiaFields.map(f => (
               <FormField key={f.key} label={f.label}>
                 <input
@@ -1164,8 +1164,8 @@ function TabUsia({ kecamatanList, onUnauthorized }) {
               </FormField>
             ))}
           </div>
-          <div className="bg-[#1d4ed8]/8 border border-[#1d4ed8]/15 px-4 py-2.5 rounded-xl text-xs text-slate-700 mt-1">
-            Total usia: <strong className="text-[#1d4ed8]">{totalUsia.toLocaleString('id-ID')}</strong>
+          <div className="bg-[#2b6cb0]/8 border border-[#2b6cb0]/15 px-4 py-2.5 rounded-xl text-xs text-slate-700 mt-1">
+            Total usia: <strong className="text-[#2b6cb0]">{totalUsia.toLocaleString('id-ID')}</strong>
           </div>
           <div className="flex justify-end gap-2.5 mt-6">
             <button className={btnSecondaryClass} onClick={() => setModal(null)}>Batal</button>
@@ -1245,10 +1245,10 @@ function TabPekerjaan({ onUnauthorized }) {
         <span className="text-xs font-bold text-slate-500 ml-auto">{data.length} kategori</span>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-[#1d4ed8]/20">
+      <div className="overflow-x-auto rounded-2xl border border-[#2b6cb0]/20">
         <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
-            <tr className="bg-[#1d4ed8] text-white">
+            <tr className="bg-[#2b6cb0] text-white">
               {['ID','Kategori Pekerjaan','Laki-laki','Perempuan','Total','Aksi'].map(h => (
                 <th key={h} className="px-3.5 py-3 text-left text-xs font-bold uppercase tracking-wider whitespace-nowrap">
                   {h}
@@ -1262,7 +1262,7 @@ function TabPekerjaan({ onUnauthorized }) {
             ) : data.length === 0 ? (
               <tr><td colSpan={6} className="p-8 text-center text-slate-500">Belum ada data</td></tr>
             ) : data.map((row, idx) => (
-              <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'} hover:bg-[#1d4ed8]/5 transition-colors`}>
+              <tr key={row.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'} hover:bg-[#2b6cb0]/5 transition-colors`}>
                 <td className="px-3.5 py-2.5 text-slate-500">{row.id}</td>
                 <td className="px-3.5 py-2.5 font-bold text-slate-900">{row.kategori}</td>
                 <td className="px-3.5 py-2.5 text-slate-700">{fmt(row.laki_laki)}</td>
@@ -1300,7 +1300,7 @@ function TabPekerjaan({ onUnauthorized }) {
               placeholder="mis. Petani, PNS, Wiraswasta"
             />
           </FormField>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormField label="Laki-laki">
               <input
                 className={inputClass}
@@ -1320,8 +1320,8 @@ function TabPekerjaan({ onUnauthorized }) {
               />
             </FormField>
           </div>
-          <div className="bg-[#1d4ed8]/8 border border-[#1d4ed8]/15 px-4 py-2.5 rounded-xl text-xs text-slate-700 mt-1">
-            Total otomatis: <strong className="text-[#1d4ed8]">{totalForm.toLocaleString('id-ID')}</strong>
+          <div className="bg-[#2b6cb0]/8 border border-[#2b6cb0]/15 px-4 py-2.5 rounded-xl text-xs text-slate-700 mt-1">
+            Total otomatis: <strong className="text-[#2b6cb0]">{totalForm.toLocaleString('id-ID')}</strong>
           </div>
           <div className="flex justify-end gap-2.5 mt-6">
             <button className={btnSecondaryClass} onClick={() => setModal(null)}>Batal</button>
@@ -1360,14 +1360,14 @@ function BoxplotOutlierChart({ items }) {
   const yTicks = Array.from({ length: 6 }, (_, i) => yMin + ((yMax - yMin) * i) / 5);
 
   return (
-    <div className="rounded-xl border border-[#1d4ed8]/20 bg-[#F8FAFC] p-4 space-y-2">
+    <div className="rounded-xl border border-[#2b6cb0]/20 bg-[#F8FAFC] p-4 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-extrabold text-slate-900">
           Boxplot Selisih Penduduk Antar Semester per Kecamatan (Aturan IQR 1,5x)
         </h3>
         <div className="flex items-center gap-3 text-[11px] text-slate-600">
           <span className="inline-flex items-center gap-1">
-            <span className="w-3 h-2.5 bg-[#1d4ed8]/30 border border-[#1d4ed8] inline-block" /> Kotak Q1–Q3
+            <span className="w-3 h-2.5 bg-[#2b6cb0]/30 border border-[#2b6cb0] inline-block" /> Kotak Q1–Q3
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="w-2.5 h-2.5 rounded-full bg-red-600 inline-block" /> Titik merah = Outlier
@@ -1442,9 +1442,9 @@ function BoxplotOutlierChart({ items }) {
             return (
               <g key={it.kecamatan_id}>
                 {/* Whisker line */}
-                <line x1={cx} x2={cx} y1={yWHigh} y2={yWLow} stroke="#1d4ed8" strokeWidth="1.3" />
-                <line x1={cx - boxW * 0.35} x2={cx + boxW * 0.35} y1={yWHigh} y2={yWHigh} stroke="#1d4ed8" strokeWidth="1.3" />
-                <line x1={cx - boxW * 0.35} x2={cx + boxW * 0.35} y1={yWLow} y2={yWLow} stroke="#1d4ed8" strokeWidth="1.3" />
+                <line x1={cx} x2={cx} y1={yWHigh} y2={yWLow} stroke="#2b6cb0" strokeWidth="1.3" />
+                <line x1={cx - boxW * 0.35} x2={cx + boxW * 0.35} y1={yWHigh} y2={yWHigh} stroke="#2b6cb0" strokeWidth="1.3" />
+                <line x1={cx - boxW * 0.35} x2={cx + boxW * 0.35} y1={yWLow} y2={yWLow} stroke="#2b6cb0" strokeWidth="1.3" />
 
                 {/* Box Q1-Q3 */}
                 <rect
@@ -1452,9 +1452,9 @@ function BoxplotOutlierChart({ items }) {
                   y={boxTop}
                   width={boxW}
                   height={boxH}
-                  fill="#1d4ed8"
+                  fill="#2b6cb0"
                   fillOpacity="0.24"
-                  stroke="#1d4ed8"
+                  stroke="#2b6cb0"
                   strokeWidth="1.4"
                   rx="2"
                 />
@@ -1646,7 +1646,7 @@ function TabEvaluasiCV({ onUnauthorized }) {
 
       {/* Sub-tab Evaluasi & Analisis (KF-A-11 & KF-A-12) */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-        <div className="inline-flex gap-1.5 bg-slate-100 p-1 rounded-xl">
+        <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
           {[
             { key: 'cv', label: 'MAPE per Fold (tsCV)' },
             { key: 'adf', label: 'Uji Stasioneritas (ADF)' },
@@ -1656,10 +1656,10 @@ function TabEvaluasiCV({ onUnauthorized }) {
               key={st.key}
               type="button"
               onClick={() => setSubTab(st.key)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+              className={`min-h-[40px] sm:min-h-0 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
                 subTab === st.key
-                  ? 'bg-[#1d4ed8] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-[#1d4ed8]'
+                  ? 'bg-[#2b6cb0] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-[#2b6cb0]'
               }`}
             >
               {st.label}
@@ -1672,7 +1672,7 @@ function TabEvaluasiCV({ onUnauthorized }) {
             type="button"
             onClick={() => handleHitungUlang(null)}
             disabled={starting}
-            className="inline-flex items-center gap-1.5 bg-[#1d4ed8] hover:bg-[#1e40af] disabled:opacity-50 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-xs transition"
+            className="inline-flex items-center gap-1.5 bg-[#2b6cb0] hover:bg-[#1e4e8c] disabled:opacity-50 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-xs transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${(starting || jobStatus?.running) ? 'animate-spin' : ''}`} />
             {jobStatus?.running
@@ -1753,7 +1753,7 @@ function TabEvaluasiCV({ onUnauthorized }) {
 
             {loading ? (
               <div className="flex items-center justify-center py-12 text-slate-400 gap-2 text-sm">
-                <Loader2 className="w-5 h-5 animate-spin text-[#1d4ed8]" /> Memuat hasil evaluasi tsCV...
+                <Loader2 className="w-5 h-5 animate-spin text-[#2b6cb0]" /> Memuat hasil evaluasi tsCV...
               </div>
             ) : selectedRow ? (
               <div className="space-y-4">
@@ -1774,7 +1774,7 @@ function TabEvaluasiCV({ onUnauthorized }) {
                   <>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs tabular-nums">
                       <div className="p-4 rounded-xl bg-blue-50/60 border border-blue-200">
-                        <div className="font-bold text-[#1d4ed8] mb-1">Rata-rata ARIMA ({selectedRow.jumlah_fold} fold)</div>
+                        <div className="font-bold text-[#2b6cb0] mb-1">Rata-rata ARIMA ({selectedRow.jumlah_fold} fold)</div>
                         <div className="text-lg font-extrabold text-slate-900">MAPE {selectedRow.evaluasi.ARIMA.MAPE}%</div>
                         <div className="text-slate-600 mt-0.5">
                           MAE: <strong>{selectedRow.evaluasi.ARIMA.MAE}</strong> jiwa · RMSE: <strong>{selectedRow.evaluasi.ARIMA.RMSE}</strong> jiwa
@@ -1801,7 +1801,7 @@ function TabEvaluasiCV({ onUnauthorized }) {
                     <div className="overflow-x-auto rounded-xl border border-blue-200/80">
                       <table className="w-full text-xs border-collapse tabular-nums">
                         <thead>
-                          <tr className="bg-[#1d4ed8] text-white">
+                          <tr className="bg-[#2b6cb0] text-white">
                             <th className="px-3 py-2.5 text-left font-bold">Fold</th>
                             <th className="px-3 py-2.5 text-center font-bold">Latih</th>
                             <th className="px-3 py-2.5 text-left font-bold">Orde ARIMA</th>
@@ -1822,7 +1822,7 @@ function TabEvaluasiCV({ onUnauthorized }) {
                               <td className="px-3 py-2 text-slate-700">{f.orde_arima}</td>
                               <td className="px-3 py-2 text-right text-slate-700">{f.ARIMA.MAE}</td>
                               <td className="px-3 py-2 text-right text-slate-700">{f.ARIMA.RMSE}</td>
-                              <td className="px-3 py-2 text-right font-bold text-[#1d4ed8]">{f.ARIMA.MAPE}%</td>
+                              <td className="px-3 py-2 text-right font-bold text-[#2b6cb0]">{f.ARIMA.MAPE}%</td>
                               <td className="px-3 py-2 text-slate-700">({f.alpha}, {f.beta})</td>
                               <td className="px-3 py-2 text-right text-slate-700">{f.DES.MAE}</td>
                               <td className="px-3 py-2 text-right text-slate-700">{f.DES.RMSE}</td>
@@ -1836,10 +1836,10 @@ function TabEvaluasiCV({ onUnauthorized }) {
                 )}
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-[#1d4ed8]/20">
+              <div className="overflow-x-auto rounded-xl border border-[#2b6cb0]/20">
                 <table className="w-full text-xs border-collapse tabular-nums">
                   <thead>
-                    <tr className="bg-[#1d4ed8]/10 text-[#1d4ed8]">
+                    <tr className="bg-[#2b6cb0]/10 text-[#2b6cb0]">
                       <th className="px-3 py-2.5 text-left font-extrabold uppercase">Kecamatan</th>
                       <th className="px-3 py-2.5 text-center font-extrabold uppercase">Fold</th>
                       <th className="px-3 py-2.5 text-right font-extrabold uppercase">MAE ARIMA</th>
@@ -1854,7 +1854,7 @@ function TabEvaluasiCV({ onUnauthorized }) {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {rows.map((row) => (
-                      <tr key={row.kecamatan_id} className="hover:bg-[#1d4ed8]/[0.03] transition">
+                      <tr key={row.kecamatan_id} className="hover:bg-[#2b6cb0]/[0.03] transition">
                         <td className="px-3 py-2 font-semibold text-slate-800 whitespace-nowrap">{row.nama_kecamatan}</td>
                         <td className="px-3 py-2 text-center text-slate-600 whitespace-nowrap">
                           {row.belum_dihitung ? <Badge color="gray">Belum dihitung</Badge> : `${row.jumlah_fold} fold`}
@@ -1865,7 +1865,7 @@ function TabEvaluasiCV({ onUnauthorized }) {
                         <td className="px-3 py-2 text-right text-slate-700">
                           {row.belum_dihitung ? '-' : row.evaluasi.ARIMA.RMSE}
                         </td>
-                        <td className="px-3 py-2 text-right font-bold text-[#1d4ed8]">
+                        <td className="px-3 py-2 text-right font-bold text-[#2b6cb0]">
                           {row.belum_dihitung ? '-' : `${row.evaluasi.ARIMA.MAPE}%`}
                         </td>
                         <td className="px-3 py-2 text-right text-slate-700">
@@ -1890,7 +1890,7 @@ function TabEvaluasiCV({ onUnauthorized }) {
                           <button
                             type="button"
                             onClick={() => (row.belum_dihitung ? openDetail(row.kecamatan_id) : setFilterKecId(String(row.kecamatan_id)))}
-                            className="bg-blue-50 hover:bg-blue-100 text-[#1d4ed8] border border-blue-200 px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap"
+                            className="bg-blue-50 hover:bg-blue-100 text-[#2b6cb0] border border-blue-200 px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap"
                           >
                             {row.belum_dihitung ? 'Hitung' : 'Per Fold'}
                           </button>
@@ -1925,13 +1925,13 @@ function TabEvaluasiCV({ onUnauthorized }) {
 
           {loadingAdf ? (
             <div className="flex items-center justify-center py-12 text-slate-400 gap-2 text-sm">
-              <Loader2 className="w-5 h-5 animate-spin text-[#1d4ed8]" /> Menjalankan uji ADF 24 kecamatan...
+              <Loader2 className="w-5 h-5 animate-spin text-[#2b6cb0]" /> Menjalankan uji ADF 24 kecamatan...
             </div>
           ) : adfData ? (
-            <div className="overflow-x-auto rounded-xl border border-[#1d4ed8]/15">
+            <div className="overflow-x-auto rounded-xl border border-[#2b6cb0]/15">
               <table className="w-full text-xs sm:text-sm border-collapse tabular-nums">
                 <thead>
-                  <tr className="bg-[#1d4ed8]/8 text-[#1d4ed8]">
+                  <tr className="bg-[#2b6cb0]/8 text-[#2b6cb0]">
                     <th className="px-3.5 py-2.5 text-left font-extrabold uppercase text-xs">Kecamatan</th>
                     <th className="px-3.5 py-2.5 text-right font-extrabold uppercase text-xs">Statistik ADF (d=0)</th>
                     <th className="px-3.5 py-2.5 text-right font-extrabold uppercase text-xs">p-value (d=0)</th>
@@ -1943,7 +1943,7 @@ function TabEvaluasiCV({ onUnauthorized }) {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {adfData.data.map(row => (
-                    <tr key={row.kecamatan_id} className="hover:bg-[#1d4ed8]/[0.03]">
+                    <tr key={row.kecamatan_id} className="hover:bg-[#2b6cb0]/[0.03]">
                       <td className="px-3.5 py-2 font-semibold text-slate-800">{row.nama_kecamatan}</td>
                       <td className="px-3.5 py-2 text-right text-slate-700">{row.statistik_d0.toFixed(4)}</td>
                       <td className="px-3.5 py-2 text-right text-slate-700">{row.pvalue_d0.toFixed(4)}</td>
@@ -1978,7 +1978,7 @@ function TabEvaluasiCV({ onUnauthorized }) {
 
           {loadingOutlier ? (
             <div className="flex items-center justify-center py-12 text-slate-400 gap-2 text-sm">
-              <Loader2 className="w-5 h-5 animate-spin text-[#1d4ed8]" /> Mendeteksi outlier IQR...
+              <Loader2 className="w-5 h-5 animate-spin text-[#2b6cb0]" /> Mendeteksi outlier IQR...
             </div>
           ) : outlierData ? (
             <>
@@ -2001,10 +2001,10 @@ function TabEvaluasiCV({ onUnauthorized }) {
 
               <BoxplotOutlierChart items={outlierData.boxplot_per_kecamatan} />
 
-              <div className="overflow-x-auto rounded-xl border border-[#1d4ed8]/15">
+              <div className="overflow-x-auto rounded-xl border border-[#2b6cb0]/15">
                 <table className="w-full text-xs sm:text-sm border-collapse tabular-nums">
                   <thead>
-                    <tr className="bg-[#1d4ed8]/8 text-[#1d4ed8]">
+                    <tr className="bg-[#2b6cb0]/8 text-[#2b6cb0]">
                       {['Kecamatan', 'Periode', 'Jenis', 'Nilai (jiwa)', 'Batas Bawah', 'Batas Atas'].map(h => (
                         <th key={h} className="px-3.5 py-2.5 text-left font-extrabold uppercase text-xs">{h}</th>
                       ))}
@@ -2012,7 +2012,7 @@ function TabEvaluasiCV({ onUnauthorized }) {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {outlierData.outliers.map((o, idx) => (
-                      <tr key={`${o.kecamatan}-${o.periode}-${o.jenis}-${idx}`} className="hover:bg-[#1d4ed8]/[0.03]">
+                      <tr key={`${o.kecamatan}-${o.periode}-${o.jenis}-${idx}`} className="hover:bg-[#2b6cb0]/[0.03]">
                         <td className="px-3.5 py-2 font-semibold text-slate-800">{o.kecamatan}</td>
                         <td className="px-3.5 py-2 text-slate-700">{o.periode}</td>
                         <td className="px-3.5 py-2">
@@ -2042,7 +2042,7 @@ function TabEvaluasiCV({ onUnauthorized }) {
         >
           {detail.loading ? (
             <div className="flex items-center justify-center py-8 text-slate-500 gap-2 text-sm">
-              <Loader2 className="w-5 h-5 animate-spin text-[#1d4ed8]" /> Menghitung evaluasi CV...
+              <Loader2 className="w-5 h-5 animate-spin text-[#2b6cb0]" /> Menghitung evaluasi CV...
             </div>
           ) : (
             <div className="space-y-4">
@@ -2148,7 +2148,7 @@ export default function Admin() {
   };
 
   if (isAdmin === null) return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center gap-2.5 text-sm font-semibold text-[#1d4ed8]">
+    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center gap-2.5 text-sm font-semibold text-[#2b6cb0]">
       <Loader2 className="w-5 h-5 animate-spin" />
       Memeriksa sesi...
     </div>
@@ -2170,12 +2170,12 @@ export default function Admin() {
       <div className="bg-batik-teal text-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-wrap justify-between items-center gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-[#dbeafe]">
+            <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-white">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
               <div className="font-extrabold text-base sm:text-lg leading-tight">Admin Panel</div>
-              <div className="text-xs text-blue-100/80">
+              <div className="text-xs text-white/95">
                 Sistem Prediksi Penduduk Kabupaten Cilacap
               </div>
             </div>
@@ -2184,7 +2184,7 @@ export default function Admin() {
           <div className="flex items-center gap-3">
             <a
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#dbeafe] hover:text-white transition"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-white hover:text-white transition"
             >
               <ArrowLeft className="w-4 h-4" />
               Ke Dashboard
@@ -2204,8 +2204,8 @@ export default function Admin() {
         <Alert {...(prediksiAlert || {})} onClose={() => setPrediksiAlert(null)} />
 
         {/* Tab nav */}
-        <div className="flex gap-2 flex-wrap items-center justify-between bg-white p-2 rounded-2xl border border-[#1d4ed8]/20 shadow-xs">
-          <div className="flex gap-2 flex-wrap">
+        <div className="flex flex-col lg:flex-row gap-2.5 lg:items-center lg:justify-between bg-white p-2.5 rounded-2xl border border-[#2b6cb0]/20 shadow-xs">
+          <div className="flex gap-1.5 sm:gap-2 overflow-x-auto pb-1 lg:pb-0">
             {tabs.map(t => {
               const Icon = t.icon;
               const active = tab === t.key;
@@ -2214,13 +2214,13 @@ export default function Admin() {
                   type="button"
                   key={t.key}
                   onClick={() => setTab(t.key)}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition ${
+                  className={`inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] sm:min-h-[40px] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition ${
                     active
-                      ? 'bg-[#1d4ed8] text-white shadow-xs'
-                      : 'text-slate-600 hover:text-[#1d4ed8] hover:bg-[#1d4ed8]/8'
+                      ? 'bg-[#2b6cb0] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-[#2b6cb0] hover:bg-[#2b6cb0]/8'
                   }`}
                 >
-                  <Icon className="w-4 h-4" aria-hidden="true" />
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                   {t.label}
                 </button>
               );
@@ -2231,7 +2231,7 @@ export default function Admin() {
             type="button"
             onClick={unduhPrediksiCsv}
             disabled={downloadingPrediksi}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] bg-[#1d4ed8] hover:bg-[#1e40af] disabled:opacity-50 text-white px-4 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-xs transition-colors"
+            className="w-full lg:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] bg-[#2b6cb0] hover:bg-[#1e4e8c] disabled:opacity-50 text-white px-4 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-xs transition-colors shrink-0"
           >
             {downloadingPrediksi ? (
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -2242,7 +2242,7 @@ export default function Admin() {
           </button>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 sm:p-6 shadow-xs">
+        <div className="bg-white rounded-2xl border border-[#2b6cb0]/20 p-4 sm:p-6 shadow-xs">
           {tab === 'penduduk'  && <TabDataPenduduk kecamatanList={kecamatanList} onUnauthorized={() => setIsAdmin(false)} />}
           {tab === 'dinamika'  && <TabDinamika kecamatanList={kecamatanList} onUnauthorized={() => setIsAdmin(false)} />}
           {tab === 'agama'     && <TabAgama kecamatanList={kecamatanList} onUnauthorized={() => setIsAdmin(false)} />}

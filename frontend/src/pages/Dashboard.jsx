@@ -29,18 +29,18 @@ import {
 
 const API = 'http://localhost:5000';
 const TAHUN_LIST = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
-const PIE_COLORS = ['#1d4ed8', '#0ea5e9', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#64748b'];
+const PIE_COLORS = ['#2b6cb0', '#0ea5e9', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#64748b'];
 
 function StatCard({ label, value, subtitle, icon: Icon, badgeClass }) {
   return (
-    <div className="bg-white rounded-xl border border-[#1d4ed8]/30 px-5 py-4 flex items-center justify-between gap-4 shadow-xs hover:border-[#1d4ed8] transition-colors">
+    <div className="bg-white rounded-xl border border-[#2b6cb0]/30 px-5 py-4 flex items-center justify-between gap-4 shadow-xs hover:border-[#2b6cb0] transition-colors">
       <div className="min-w-0">
         <div className="text-xs font-medium text-slate-600 mb-1">{label}</div>
         <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate">
           {value}
         </div>
         {subtitle && (
-          <div className="text-xs font-semibold text-[#1d4ed8] mt-0.5">{subtitle}</div>
+          <div className="text-xs font-semibold text-[#2b6cb0] mt-0.5">{subtitle}</div>
         )}
       </div>
       <div className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 ${badgeClass}`}>
@@ -171,14 +171,14 @@ export default function Dashboard() {
     : '2.249,28 km²';
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-10">
+    <div className="min-h-screen bg-[#F8FAFC] pb-12 sm:pb-16">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-6 sm:space-y-10">
 
         {/* Hero profil Kabupaten Cilacap */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-          <div className="lg:col-span-3 rounded-2xl bg-batik-teal text-white p-6 flex flex-col justify-between relative overflow-hidden min-h-[260px] lg:min-h-[390px] shadow-md ring-1 ring-[#bfdbfe]/40">
+          <div className="lg:col-span-3 rounded-2xl bg-batik-teal text-white p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden min-h-[220px] lg:min-h-[390px] shadow-md ring-1 ring-[#bfdbfe]/40">
             <div className="relative z-10">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#dbeafe]">
+              <div className="text-xs font-bold uppercase tracking-wider text-white">
                 Provinsi Jawa Tengah
               </div>
               <h1 className="mt-2 text-3xl font-extrabold tracking-tight leading-tight text-white">
@@ -188,12 +188,12 @@ export default function Dashboard() {
             </div>
 
             <div className="relative z-10 mt-8 pt-5 border-t border-white/15">
-              <p className="text-xs text-blue-100 leading-relaxed">
+              <p className="text-xs text-white/95 leading-relaxed">
                 Sistem informasi demografi dan prediksi pertumbuhan penduduk berbasis{' '}
                 <strong className="text-white">ARIMA</strong> &amp;{' '}
                 <strong className="text-white">Double Exponential Smoothing</strong>.
               </p>
-              <div className="mt-3 flex items-center gap-2 text-[11px] font-semibold text-[#dbeafe]">
+              <div className="mt-3 flex items-center gap-2 text-[11px] font-semibold text-white">
                 <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Kabupaten Terluas di Jawa Tengah</span>
               </div>
@@ -201,7 +201,7 @@ export default function Dashboard() {
                 type="button"
                 onClick={handleUnduhPdfKabupaten}
                 disabled={downloadingPdf}
-                className="mt-4 w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-[#F8FAFC] disabled:opacity-60 text-[#1d4ed8] text-xs font-extrabold shadow-xs transition-colors"
+                className="mt-4 w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-[#F8FAFC] disabled:opacity-60 text-[#2b6cb0] text-xs font-extrabold shadow-xs transition-colors"
               >
                 {downloadingPdf ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -220,17 +220,17 @@ export default function Dashboard() {
 
           <div className="lg:col-span-6 flex flex-col gap-4">
             <div className="flex gap-3 flex-1">
-              <div className="hidden sm:flex items-center justify-center bg-[#1d4ed8] text-white rounded-2xl px-3.5 py-5 shrink-0 shadow-xs">
+              <div className="hidden sm:flex items-center justify-center bg-[#2b6cb0] text-white rounded-2xl px-3.5 py-5 shrink-0 shadow-xs">
                 <span className="writing-vertical rotate-180 text-[11px] font-extrabold tracking-[0.22em] uppercase">
                   TENTANG CILACAP
                 </span>
               </div>
-              <div className="flex-1 bg-white rounded-2xl border border-[#1d4ed8]/35 p-5 sm:p-6 shadow-xs flex flex-col justify-center">
+              <div className="flex-1 bg-white rounded-2xl border border-[#2b6cb0]/35 p-5 sm:p-6 shadow-xs flex flex-col justify-center">
                 <div className="flex items-center gap-2.5 mb-3">
-                  <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#1d4ed8]/10 text-[#1d4ed8]">
+                  <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#2b6cb0]/10 text-[#2b6cb0]">
                     <Landmark className="w-4 h-4" aria-hidden="true" />
                   </span>
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-[#1d4ed8]">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-[#2b6cb0]">
                     Profil Kabupaten Cilacap
                   </span>
                 </div>
@@ -252,12 +252,12 @@ export default function Dashboard() {
                     to="/prediksi"
                     className="group flex sm:flex-col items-center sm:text-center gap-3 sm:gap-2 px-3 py-2 rounded-xl hover:bg-white/10 transition-colors"
                   >
-                    <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-[#dbeafe]">
+                    <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-white">
                       <TrendingUp className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <div>
                       <div className="text-sm font-bold text-white">Prediksi Penduduk</div>
-                      <div className="text-[11px] text-blue-100">ARIMA &amp; DES</div>
+                      <div className="text-[11px] text-white/95">ARIMA &amp; DES</div>
                     </div>
                   </Link>
 
@@ -265,12 +265,12 @@ export default function Dashboard() {
                     to="/perbandingan"
                     className="group flex sm:flex-col items-center sm:text-center gap-3 sm:gap-2 px-3 py-2 rounded-xl hover:bg-white/10 transition-colors"
                   >
-                    <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-[#dbeafe]">
+                    <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-white">
                       <Scale className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <div>
                       <div className="text-sm font-bold text-white">Perbandingan Model</div>
-                      <div className="text-[11px] text-blue-100">MAE, RMSE &amp; MAPE</div>
+                      <div className="text-[11px] text-white/95">MAE, RMSE &amp; MAPE</div>
                     </div>
                   </Link>
 
@@ -278,18 +278,18 @@ export default function Dashboard() {
                     to="/peta"
                     className="group flex sm:flex-col items-center sm:text-center gap-3 sm:gap-2 px-3 py-2 rounded-xl hover:bg-white/10 transition-colors"
                   >
-                    <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-[#dbeafe]">
+                    <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-white">
                       <MapIcon className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <div>
                       <div className="text-sm font-bold text-white">Peta Interaktif</div>
-                      <div className="text-[11px] text-blue-100">24 Kecamatan</div>
+                      <div className="text-[11px] text-white/95">24 Kecamatan</div>
                     </div>
                   </Link>
                 </div>
               </div>
 
-              <div className="hidden sm:flex items-center justify-center bg-white border border-[#1d4ed8]/35 text-[#1d4ed8] rounded-2xl px-3.5 py-5 shrink-0">
+              <div className="hidden sm:flex items-center justify-center bg-white border border-[#2b6cb0]/35 text-[#2b6cb0] rounded-2xl px-3.5 py-5 shrink-0">
                 <span className="writing-vertical text-[11px] font-extrabold tracking-[0.2em] uppercase">
                   FITUR UTAMA
                 </span>
@@ -303,7 +303,7 @@ export default function Dashboard() {
               value="24"
               subtitle="Wilayah administratif"
               icon={MapPin}
-              badgeClass="bg-[#1d4ed8]/10 text-[#1d4ed8]"
+              badgeClass="bg-[#2b6cb0]/10 text-[#2b6cb0]"
             />
             <StatCard
               label="Luas Wilayah"
@@ -317,7 +317,7 @@ export default function Dashboard() {
               value="Kota Cilacap"
               subtitle="Pusat pemerintahan"
               icon={Building2}
-              badgeClass="bg-[#1d4ed8]/10 text-[#1d4ed8]"
+              badgeClass="bg-[#2b6cb0]/10 text-[#2b6cb0]"
             />
             <StatCard
               label="Provinsi"
@@ -330,21 +330,21 @@ export default function Dashboard() {
         </section>
 
         {/* Daftar 24 kecamatan dan panel profil */}
-        <section className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-6 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+        <section className="bg-white rounded-2xl border border-[#2b6cb0]/20 p-4 sm:p-6 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 sm:mb-5">
             <div>
               <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">Daftar Kecamatan</h2>
               <p className="text-xs sm:text-sm text-slate-600">
                 Klik salah satu kecamatan untuk melihat profil, potongan peta, demografi, history, dan prediksi 6 semester
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1 rounded-lg text-xs font-bold bg-[#1d4ed8]/10 text-[#1d4ed8]">
+            <span className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1 rounded-lg text-xs font-bold bg-[#2b6cb0]/10 text-[#2b6cb0]">
               <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
               {kecamatan.length} Kecamatan
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-2.5">
             {kecamatan.map((k, i) => {
               const isActive = String(k.id) === String(selectedKec);
               return (
@@ -352,15 +352,15 @@ export default function Dashboard() {
                   type="button"
                   key={k.id}
                   onClick={() => setSelectedKec(String(k.id))}
-                  className={`px-3 py-2.5 rounded-xl border transition flex items-center gap-2.5 text-sm font-medium text-left cursor-pointer ${
+                  className={`min-h-[44px] px-2.5 sm:px-3 py-2 rounded-xl border transition flex items-center gap-2 text-xs sm:text-sm font-medium text-left cursor-pointer ${
                     isActive
-                      ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white shadow-sm'
-                      : 'bg-[#F8FAFC] border-[#1d4ed8]/15 text-slate-700 hover:border-[#1d4ed8]/50 hover:bg-white'
+                      ? 'bg-[#2b6cb0] border-[#2b6cb0] text-white shadow-sm'
+                      : 'bg-[#F8FAFC] border-[#2b6cb0]/15 text-slate-700 hover:border-[#2b6cb0]/50 hover:bg-white'
                   }`}
                 >
                   <span
                     className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
-                      isActive ? 'bg-white text-[#1d4ed8]' : 'bg-[#1d4ed8] text-white'
+                      isActive ? 'bg-white text-[#2b6cb0]' : 'bg-[#2b6cb0] text-white'
                     }`}
                   >
                     {i + 1}
@@ -377,11 +377,11 @@ export default function Dashboard() {
 
         {/* Filter dan data per kecamatan */}
         <section className="space-y-6">
-          <div className="bg-white rounded-2xl border border-[#1d4ed8]/25 p-5 sm:p-6 shadow-xs">
+          <div className="bg-white rounded-2xl border border-[#2b6cb0]/25 p-5 sm:p-6 shadow-xs">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
-                  <Filter className="w-5 h-5 text-[#1d4ed8]" aria-hidden="true" />
+                  <Filter className="w-5 h-5 text-[#2b6cb0]" aria-hidden="true" />
                   Data Per Kecamatan
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
@@ -389,12 +389,12 @@ export default function Dashboard() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 w-full md:w-auto">
                 <select
                   aria-label="Pilih kecamatan"
                   value={selectedKec}
                   onChange={e => setSelectedKec(e.target.value)}
-                  className="px-4 py-2.5 text-sm font-medium bg-[#F8FAFC] border border-[#1d4ed8]/30 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#1d4ed8]/30 focus:border-[#1d4ed8] min-w-[210px]"
+                  className="w-full sm:w-auto sm:min-w-[210px] min-h-[44px] px-4 py-2.5 text-sm font-medium bg-[#F8FAFC] border border-[#2b6cb0]/30 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#2b6cb0]/30 focus:border-[#2b6cb0]"
                 >
                   <option value="">-- Pilih Kecamatan --</option>
                   {kecamatan.map(k => (
@@ -406,7 +406,7 @@ export default function Dashboard() {
                   aria-label="Filter tahun dinamika"
                   value={selectedTahun}
                   onChange={e => setSelectedTahun(e.target.value)}
-                  className="px-4 py-2.5 text-sm font-medium bg-[#F8FAFC] border border-[#1d4ed8]/30 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#1d4ed8]/30 focus:border-[#1d4ed8]"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 text-sm font-medium bg-[#F8FAFC] border border-[#2b6cb0]/30 rounded-xl text-slate-800 focus:ring-2 focus:ring-[#2b6cb0]/30 focus:border-[#2b6cb0]"
                 >
                   <option value="">Semua Tahun</option>
                   {TAHUN_LIST.map(t => (
@@ -418,7 +418,7 @@ export default function Dashboard() {
           </div>
 
           {loading && (
-            <div className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-10 text-center text-sm font-semibold text-[#1d4ed8]">
+            <div className="bg-white rounded-2xl border border-[#2b6cb0]/20 p-10 text-center text-sm font-semibold text-[#2b6cb0]">
               Memuat data kecamatan...
             </div>
           )}
@@ -444,22 +444,22 @@ export default function Dashboard() {
             <div className="space-y-6">
               <div className="bg-batik-teal rounded-2xl px-6 py-4 text-white flex flex-wrap items-center justify-between gap-2 shadow-sm">
                 <div className="flex items-center gap-2.5">
-                  <MapPin className="w-5 h-5 text-[#dbeafe]" aria-hidden="true" />
+                  <MapPin className="w-5 h-5 text-white" aria-hidden="true" />
                   <h3 className="text-base sm:text-lg font-extrabold tracking-tight">
                     Kecamatan {displayNamaKec} ({selectedTahun ? `Tahun ${selectedTahun}` : '2017 s/d 2025'})
                   </h3>
                 </div>
-                <span className="text-xs font-semibold px-3 py-1 rounded-lg bg-white/15 text-[#dbeafe]">
+                <span className="text-xs font-semibold px-3 py-1 rounded-lg bg-white/15 text-white">
                   Data Demografi Resmi
                 </span>
               </div>
 
-              <div className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 sm:p-6 shadow-xs space-y-6">
+              <div className="bg-white rounded-2xl border border-[#2b6cb0]/20 p-5 sm:p-6 shadow-xs space-y-6">
                 <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                  <span className="w-7 h-7 rounded-full bg-[#1d4ed8] text-white text-xs font-extrabold flex items-center justify-center">
+                  <span className="w-7 h-7 rounded-full bg-[#2b6cb0] text-white text-xs font-extrabold flex items-center justify-center">
                     1
                   </span>
-                  <h4 className="text-base font-extrabold text-[#1d4ed8]">
+                  <h4 className="text-base font-extrabold text-[#2b6cb0]">
                     History Dinamika Kependudukan
                   </h4>
                 </div>
@@ -474,24 +474,29 @@ export default function Dashboard() {
                       <p className="text-sm font-bold text-slate-800 mb-3">
                         Tren Kelahiran &amp; Kematian
                       </p>
-                      <ResponsiveContainer width="100%" height={260}>
-                        <LineChart data={dinamika} margin={{ top: 8, right: 20, left: 14, bottom: 22 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis
-                            dataKey="tahun"
-                            tick={{ fontSize: 12 }}
-                            label={{ value: 'Tahun', position: 'insideBottom', offset: -12, fontSize: 11, fill: '#475569' }}
-                          />
-                          <YAxis
-                            tick={{ fontSize: 12 }}
-                            label={{ value: 'Jumlah (jiwa)', angle: -90, position: 'insideLeft', offset: -2, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
-                          />
-                          <Tooltip formatter={v => `${Number(v).toLocaleString('id-ID')} jiwa`} />
-                          <Legend verticalAlign="top" height={28} />
-                          <Line type="monotone" dataKey="kelahiran" stroke="#1d4ed8" strokeWidth={2.5} name="Kelahiran" dot />
-                          <Line type="monotone" dataKey="kematian"  stroke="#dc2626" strokeWidth={2.5} strokeDasharray="5 3" name="Kematian"  dot />
-                        </LineChart>
-                      </ResponsiveContainer>
+                      <div className="w-full h-[240px] sm:h-[265px]">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart data={dinamika} margin={{ top: 8, right: 8, left: 0, bottom: 22 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                            <XAxis
+                              dataKey="tahun"
+                              interval="preserveStartEnd"
+                              minTickGap={16}
+                              tick={{ fontSize: 10 }}
+                              label={{ value: 'Tahun', position: 'insideBottom', offset: -14, fontSize: 10, fill: '#475569' }}
+                            />
+                            <YAxis
+                              width={40}
+                              tickFormatter={v => (v >= 1000 ? `${(v / 1000).toFixed(1)}rb` : v)}
+                              tick={{ fontSize: 10 }}
+                            />
+                            <Tooltip formatter={v => `${Number(v).toLocaleString('id-ID')} jiwa`} />
+                            <Legend verticalAlign="top" wrapperStyle={{ fontSize: 11, paddingBottom: 8 }} />
+                            <Line type="monotone" dataKey="kelahiran" stroke="#2b6cb0" strokeWidth={2.5} name="Kelahiran" dot />
+                            <Line type="monotone" dataKey="kematian"  stroke="#dc2626" strokeWidth={2.5} strokeDasharray="5 3" name="Kematian"  dot />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
                       <p className="text-[11px] text-slate-600 mt-1.5">
                         Sumbu X menunjukkan tahun pencatatan; sumbu Y menunjukkan jumlah kelahiran dan kematian (jiwa).
                       </p>
@@ -505,24 +510,29 @@ export default function Dashboard() {
                       <p className="text-sm font-bold text-slate-800 mb-3">
                         Migrasi Masuk vs Keluar
                       </p>
-                      <ResponsiveContainer width="100%" height={260}>
-                        <BarChart data={dinamika} margin={{ top: 8, right: 20, left: 14, bottom: 22 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis
-                            dataKey="tahun"
-                            tick={{ fontSize: 12 }}
-                            label={{ value: 'Tahun', position: 'insideBottom', offset: -12, fontSize: 11, fill: '#475569' }}
-                          />
-                          <YAxis
-                            tick={{ fontSize: 12 }}
-                            label={{ value: 'Jumlah (jiwa)', angle: -90, position: 'insideLeft', offset: -2, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
-                          />
-                          <Tooltip formatter={v => `${Number(v).toLocaleString('id-ID')} jiwa`} />
-                          <Legend verticalAlign="top" height={28} />
-                          <Bar dataKey="migrasi_masuk"  fill="#3b82f6" name="Migrasi Masuk" radius={[4, 4, 0, 0]} />
-                          <Bar dataKey="migrasi_keluar" fill="#f59e0b" name="Migrasi Keluar" radius={[4, 4, 0, 0]} />
-                        </BarChart>
-                      </ResponsiveContainer>
+                      <div className="w-full h-[240px] sm:h-[265px]">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={dinamika} margin={{ top: 8, right: 8, left: 0, bottom: 22 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                            <XAxis
+                              dataKey="tahun"
+                              interval="preserveStartEnd"
+                              minTickGap={16}
+                              tick={{ fontSize: 10 }}
+                              label={{ value: 'Tahun', position: 'insideBottom', offset: -14, fontSize: 10, fill: '#475569' }}
+                            />
+                            <YAxis
+                              width={40}
+                              tickFormatter={v => (v >= 1000 ? `${(v / 1000).toFixed(1)}rb` : v)}
+                              tick={{ fontSize: 10 }}
+                            />
+                            <Tooltip formatter={v => `${Number(v).toLocaleString('id-ID')} jiwa`} />
+                            <Legend verticalAlign="top" wrapperStyle={{ fontSize: 11, paddingBottom: 8 }} />
+                            <Bar dataKey="migrasi_masuk"  fill="#3b82f6" name="Migrasi Masuk" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="migrasi_keluar" fill="#f59e0b" name="Migrasi Keluar" radius={[4, 4, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
                       <p className="text-[11px] text-slate-600 mt-1.5">
                         Sumbu X menunjukkan tahun pencatatan; sumbu Y menunjukkan jumlah penduduk pindah masuk dan keluar (jiwa).
                       </p>
@@ -531,10 +541,10 @@ export default function Dashboard() {
                 )}
 
                 {dinamika.length > 0 && (
-                  <div className="overflow-x-auto rounded-2xl border border-[#1d4ed8]/20">
+                  <div className="overflow-x-auto rounded-2xl border border-[#2b6cb0]/20">
                     <table className="w-full text-sm border-collapse">
                       <thead>
-                        <tr className="bg-[#1d4ed8] text-white">
+                        <tr className="bg-[#2b6cb0] text-white">
                           {['Tahun','Kelahiran','Kematian','Pertumbuhan Alami','Migrasi Masuk','Migrasi Keluar','Migrasi Neto','Pertambahan Total','Laju Pertumbuhan'].map(h => (
                             <th key={h} className="px-3.5 py-3 text-xs font-bold uppercase tracking-wider whitespace-nowrap text-center">
                               {h}
@@ -544,7 +554,7 @@ export default function Dashboard() {
                       </thead>
                       <tbody className="divide-y divide-slate-100 tabular-nums">
                         {dinamika.map((d, i) => (
-                          <tr key={d.tahun} className={`${i % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'} hover:bg-[#1d4ed8]/5 transition-colors text-center`}>
+                          <tr key={d.tahun} className={`${i % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'} hover:bg-[#2b6cb0]/5 transition-colors text-center`}>
                             <td className="px-3.5 py-2.5 font-bold text-slate-900">{d.tahun}</td>
                             <td className="px-3.5 py-2.5 text-slate-700">{d.kelahiran.toLocaleString('id-ID')}</td>
                             <td className="px-3.5 py-2.5 text-slate-700">{d.kematian.toLocaleString('id-ID')}</td>
@@ -576,12 +586,12 @@ export default function Dashboard() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-7 bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 sm:p-6 shadow-xs space-y-5">
+                <div className="lg:col-span-7 bg-white rounded-2xl border border-[#2b6cb0]/20 p-5 sm:p-6 shadow-xs space-y-5">
                   <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                    <span className="w-7 h-7 rounded-full bg-[#1d4ed8] text-white text-xs font-extrabold flex items-center justify-center">
+                    <span className="w-7 h-7 rounded-full bg-[#2b6cb0] text-white text-xs font-extrabold flex items-center justify-center">
                       2
                     </span>
-                    <h4 className="text-base font-extrabold text-[#1d4ed8]">
+                    <h4 className="text-base font-extrabold text-[#2b6cb0]">
                       Komposisi Usia Penduduk
                     </h4>
                   </div>
@@ -595,7 +605,7 @@ export default function Dashboard() {
 
                     {/* Ringkasan visual ala referensi: Rasio Gender & Usia Produktif */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="rounded-2xl border border-[#1d4ed8]/25 p-4 bg-[#F8FAFC]">
+                      <div className="rounded-2xl border border-[#2b6cb0]/25 p-4 bg-[#F8FAFC]">
                         <div className="flex items-center justify-between mb-2">
                           <span className="text-xs font-bold text-slate-600">Rasio Gender</span>
                           <Users className="w-4 h-4 text-purple-600" />
@@ -620,7 +630,7 @@ export default function Dashboard() {
                         </div>
                       </div>
 
-                      <div className="rounded-xl border border-[#1d4ed8]/25 p-4 bg-[#F8FAFC]">
+                      <div className="rounded-xl border border-[#2b6cb0]/25 p-4 bg-[#F8FAFC]">
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-xs font-bold text-slate-600">Usia Produktif</span>
                           <span className="text-sm font-extrabold text-slate-900">{pctProduktif}%</span>
@@ -639,19 +649,21 @@ export default function Dashboard() {
                       <div className="space-y-1.5">
                         <div className="h-[240px] w-full" role="img" aria-label={`Grafik batang jumlah penduduk menurut kelompok usia di Kecamatan ${namaKec}.`}>
                           <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={usiaData} margin={{ top: 8, right: 12, left: 14, bottom: 22 }}>
+                            <BarChart data={usiaData} margin={{ top: 8, right: 12, left: 8, bottom: 24 }}>
                               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                               <XAxis
                                 dataKey="kategori"
                                 tick={{ fontSize: 11 }}
-                                label={{ value: 'Kelompok usia', position: 'insideBottom', offset: -12, fontSize: 11, fill: '#475569' }}
+                                label={{ value: 'Kelompok usia', position: 'insideBottom', offset: -14, fontSize: 11, fill: '#475569' }}
                               />
                               <YAxis
+                                width={62}
+                                tickFormatter={v => (v >= 1000 ? `${(v / 1000).toFixed(0)}rb` : v)}
                                 tick={{ fontSize: 11 }}
-                                label={{ value: 'Jumlah penduduk (jiwa)', angle: -90, position: 'insideLeft', offset: -4, style: { textAnchor: 'middle', fontSize: 10, fill: '#475569' } }}
+                                label={{ value: 'Jumlah (jiwa)', angle: -90, position: 'insideLeft', offset: 2, style: { textAnchor: 'middle', fontSize: 10, fill: '#475569' } }}
                               />
                               <Tooltip formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
-                              <Bar dataKey="jumlah" name="Jumlah" fill="#1d4ed8" radius={[6, 6, 0, 0]} />
+                              <Bar dataKey="jumlah" name="Jumlah" fill="#2b6cb0" radius={[6, 6, 0, 0]} />
                             </BarChart>
                           </ResponsiveContainer>
                         </div>
@@ -667,7 +679,7 @@ export default function Dashboard() {
                           { label: 'Usia Lansia (65+)',      value: demografis.usia_lansia,    cls: 'bg-amber-50 border-amber-100 text-amber-900' },
                           { label: 'Laki-laki',              value: demografis.laki_laki,      cls: 'bg-indigo-50 border-indigo-100 text-indigo-900' },
                           { label: 'Perempuan',              value: demografis.perempuan,      cls: 'bg-pink-50 border-pink-100 text-pink-900' },
-                          { label: 'Total',                  value: demografis.total,          cls: 'bg-[#1d4ed8] border-[#1d4ed8] text-white' },
+                          { label: 'Total',                  value: demografis.total,          cls: 'bg-[#2b6cb0] border-[#2b6cb0] text-white' },
                         ].map(item => (
                           <div
                             key={item.label}
@@ -683,12 +695,12 @@ export default function Dashboard() {
                   )}
                 </div>
 
-                <div className="lg:col-span-5 bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 sm:p-6 shadow-xs space-y-5">
+                <div className="lg:col-span-5 bg-white rounded-2xl border border-[#2b6cb0]/20 p-5 sm:p-6 shadow-xs space-y-5">
                   <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                    <span className="w-7 h-7 rounded-full bg-[#1d4ed8] text-white text-xs font-extrabold flex items-center justify-center">
+                    <span className="w-7 h-7 rounded-full bg-[#2b6cb0] text-white text-xs font-extrabold flex items-center justify-center">
                       3
                     </span>
-                    <h4 className="text-base font-extrabold text-[#1d4ed8]">
+                    <h4 className="text-base font-extrabold text-[#2b6cb0]">
                       Komposisi Agama
                     </h4>
                   </div>
@@ -700,27 +712,31 @@ export default function Dashboard() {
                   ) : (
 
                     <div className="flex flex-col items-center gap-5">
-                      <div className="flex flex-col items-center">
-                        <PieChart width={270} height={220}>
-                          <Pie
-                            data={agamaData}
-                            cx={135}
-                            cy={105}
-                            outerRadius={88}
-                            innerRadius={42}
-                            paddingAngle={2}
-                            dataKey="value"
-                            nameKey="name"
-                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(1)}%`}
-                            labelLine={false}
-                            fontSize={11}
-                          >
-                            {agamaData.map((_, i) => (
-                              <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                            ))}
-                          </Pie>
-                          <Tooltip formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
-                        </PieChart>
+                      <div className="w-full flex flex-col items-center">
+                        <div className="w-full h-[230px]" role="img" aria-label={`Diagram proporsi penduduk menurut agama di Kecamatan ${namaKec}.`}>
+                          <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                              <Pie
+                                data={agamaData}
+                                cx="50%"
+                                cy="50%"
+                                outerRadius={78}
+                                innerRadius={38}
+                                paddingAngle={2}
+                                dataKey="value"
+                                nameKey="name"
+                                label={({ percent }) => (percent >= 0.04 ? `${(percent * 100).toFixed(1)}%` : '')}
+                                labelLine={false}
+                                fontSize={11}
+                              >
+                                {agamaData.map((_, i) => (
+                                  <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                                ))}
+                              </Pie>
+                              <Tooltip formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
+                            </PieChart>
+                          </ResponsiveContainer>
+                        </div>
                         <p className="text-[11px] text-slate-600 text-center">
                           Proporsi penduduk menurut agama dalam persentase (%) dan jumlah jiwa.
                         </p>
@@ -758,10 +774,10 @@ export default function Dashboard() {
 
         {/* Komposisi pekerjaan tingkat kabupaten */}
         {pekerjaan.length > 0 && (
-          <section className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 sm:p-6 shadow-xs space-y-6">
+          <section className="bg-white rounded-2xl border border-[#2b6cb0]/20 p-5 sm:p-6 shadow-xs space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-lg bg-[#1d4ed8]/10 text-[#1d4ed8] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-lg bg-[#2b6cb0]/10 text-[#2b6cb0] flex items-center justify-center">
                   <Briefcase className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
@@ -775,7 +791,7 @@ export default function Dashboard() {
               </div>
               <Link
                 to="/prediksi"
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#1d4ed8] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#2b6cb0] hover:underline"
               >
                 Lihat Prediksi Penduduk <ChevronRight className="w-4 h-4" />
               </Link>
@@ -790,41 +806,42 @@ export default function Dashboard() {
                 <p className="text-sm font-bold text-slate-800 mb-2">
                   Distribusi Pekerjaan (&gt; 10.000 jiwa)
                 </p>
-                <ResponsiveContainer width="100%" height={350}>
-                  <BarChart
-                    data={pekerjaan.filter(p => p.total > 10000)}
-                    layout="vertical"
-                    margin={{ top: 8, right: 20, left: 110, bottom: 24 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis
-                      type="number"
-                      tickFormatter={v => (v / 1000).toFixed(0) + 'rb'}
-                      tick={{ fontSize: 12 }}
-                      label={{ value: 'Jumlah penduduk (jiwa)', position: 'insideBottom', offset: -14, fontSize: 11, fill: '#475569' }}
-                    />
-                    <YAxis
-                      type="category"
-                      dataKey="kategori"
-                      tick={{ fontSize: 12 }}
-                      width={110}
-                      label={{ value: 'Kategori pekerjaan', angle: -90, position: 'insideLeft', offset: -98, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
-                    />
-                    <Tooltip formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
-                    <Legend verticalAlign="top" height={28} />
-                    <Bar dataKey="laki_laki" fill="#1d4ed8" name="Laki-laki" stackId="a" />
-                    <Bar dataKey="perempuan" fill="#ec4899" name="Perempuan" stackId="a" radius={[0, 4, 4, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                <div className="w-full h-[330px] sm:h-[360px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={pekerjaan.filter(p => p.total > 10000)}
+                      layout="vertical"
+                      margin={{ top: 8, right: 12, left: 0, bottom: 22 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis
+                        type="number"
+                        tickFormatter={v => (v / 1000).toFixed(0) + 'rb'}
+                        tick={{ fontSize: 10 }}
+                        label={{ value: 'Jumlah penduduk (jiwa)', position: 'insideBottom', offset: -14, fontSize: 10, fill: '#475569' }}
+                      />
+                      <YAxis
+                        type="category"
+                        dataKey="kategori"
+                        tick={{ fontSize: 10 }}
+                        width={92}
+                      />
+                      <Tooltip formatter={v => `${v.toLocaleString('id-ID')} jiwa`} />
+                      <Legend verticalAlign="top" wrapperStyle={{ fontSize: 11, paddingBottom: 8 }} />
+                      <Bar dataKey="laki_laki" fill="#2b6cb0" name="Laki-laki" stackId="a" />
+                      <Bar dataKey="perempuan" fill="#ec4899" name="Perempuan" stackId="a" radius={[0, 4, 4, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
                 <p className="text-[11px] text-slate-600 mt-1.5">
                   Sumbu X menunjukkan jumlah penduduk (jiwa); sumbu Y menunjukkan kategori pekerjaan utama di Kabupaten Cilacap.
                 </p>
               </div>
 
-              <div className="lg:col-span-6 overflow-x-auto rounded-2xl border border-[#1d4ed8]/20">
+              <div className="lg:col-span-6 overflow-x-auto rounded-2xl border border-[#2b6cb0]/20">
                 <table className="w-full text-xs sm:text-sm border-collapse">
                   <thead>
-                    <tr className="bg-[#1d4ed8] text-white">
+                    <tr className="bg-[#2b6cb0] text-white">
                       <th className="px-3.5 py-3 text-left font-bold whitespace-nowrap">Kategori Pekerjaan</th>
                       <th className="px-3.5 py-3 text-right font-bold whitespace-nowrap">Laki-laki</th>
                       <th className="px-3.5 py-3 text-right font-bold whitespace-nowrap">Perempuan</th>
@@ -833,7 +850,7 @@ export default function Dashboard() {
                   </thead>
                   <tbody className="divide-y divide-slate-100 tabular-nums">
                     {pekerjaan.map((p, i) => (
-                      <tr key={p.id} className={`${i % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'} hover:bg-[#1d4ed8]/5 transition-colors`}>
+                      <tr key={p.id} className={`${i % 2 === 0 ? 'bg-white' : 'bg-[#F8FAFC]'} hover:bg-[#2b6cb0]/5 transition-colors`}>
                         <td className="px-3.5 py-2.5 text-left font-medium text-slate-800">{p.kategori}</td>
                         <td className="px-3.5 py-2.5 text-right text-slate-600">{p.laki_laki.toLocaleString('id-ID')}</td>
                         <td className="px-3.5 py-2.5 text-right text-slate-600">{p.perempuan.toLocaleString('id-ID')}</td>

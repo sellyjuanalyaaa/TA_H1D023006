@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { getKecamatan, getPrediksi } from '../api';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
@@ -38,7 +38,11 @@ function Prediksi() {
     jalankanPrediksi(selectedKec, metode);
   }, [selectedKec, metode]);
 
+  // Nomor permintaan terakhir: jawaban dari pilihan lama diabaikan
+  const permintaanRef = useRef(0);
+
   const jalankanPrediksi = (kecId, met) => {
+    const nomor = ++permintaanRef.current;
     setLoading(true);
     setHasil(null);
     setError(null);
@@ -49,6 +53,7 @@ function Prediksi() {
         getPrediksi(kecId, 'des', 6),
       ])
         .then(([resArima, resDes]) => {
+          if (nomor !== permintaanRef.current) return;
           const pdArima = resArima.data;
           const pdDes = resDes.data;
           const best = pdArima.evaluasi.MAPE <= pdDes.evaluasi.MAPE ? pdArima : pdDes;
@@ -56,6 +61,7 @@ function Prediksi() {
           setLoading(false);
         })
         .catch(err => {
+          if (nomor !== permintaanRef.current) return;
           console.error(err);
           setError(err.response?.data?.error || 'Gagal memuat prediksi. Pastikan server backend berjalan.');
           setLoading(false);
@@ -65,10 +71,12 @@ function Prediksi() {
 
     getPrediksi(kecId, met, 6)
       .then(res => {
+        if (nomor !== permintaanRef.current) return;
         setHasil({ ...res.data, dipilihkanOtomatis: false });
         setLoading(false);
       })
       .catch(err => {
+        if (nomor !== permintaanRef.current) return;
         console.error(err);
         setError(err.response?.data?.error || 'Gagal memuat prediksi. Pastikan server backend berjalan.');
         setLoading(false);
@@ -164,26 +172,26 @@ function Prediksi() {
         cx={cx}
         cy={cy}
         r={3}
-        fill="#1d4ed8"
+        fill="#2b6cb0"
       />
     );
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6">
-        <div className="bg-batik-teal rounded-2xl p-6 sm:p-8 text-white ring-1 ring-[#bfdbfe]/40">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+    <div className="min-h-screen bg-[#F8FAFC] pb-12 sm:pb-16">
+      <div className="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-5 sm:space-y-6">
+        <div className="bg-batik-teal rounded-2xl p-5 sm:p-8 text-white ring-1 ring-[#bfdbfe]/40">
+          <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-white">
             Prediksi Pertumbuhan Penduduk
           </h1>
-          <p className="text-sm text-blue-100 mt-1.5 max-w-2xl">
+          <p className="text-xs sm:text-sm text-white/95 mt-1.5 max-w-2xl">
             Pilih kecamatan untuk melihat perkiraan jumlah penduduk 6 semester ke depan. Sistem secara otomatis memakai metode yang paling akurat.
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#1d4ed8]/25 p-5 space-y-3">
-          <div className="flex flex-wrap gap-3 items-center justify-between">
-            <div className="flex flex-wrap gap-3 items-center">
+        <div className="bg-white rounded-2xl border border-[#2b6cb0]/25 p-4 sm:p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-center sm:justify-between">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3 sm:items-center">
               <label htmlFor="select-kec-prediksi" className="text-xs font-bold text-slate-700">
                 Kecamatan
               </label>
@@ -191,7 +199,7 @@ function Prediksi() {
                 id="select-kec-prediksi"
                 value={selectedKec}
                 onChange={e => setSelectedKec(e.target.value)}
-                className="px-4 py-2.5 text-sm font-medium bg-[#F8FAFC] border border-[#1d4ed8]/30 rounded-xl text-slate-900 min-w-[220px]"
+                className="w-full sm:w-auto sm:min-w-[220px] min-h-[44px] sm:min-h-[40px] px-4 py-2.5 text-sm font-medium bg-[#F8FAFC] border border-[#2b6cb0]/30 rounded-xl text-slate-900"
               >
                 <option value="">-- Pilih Kecamatan --</option>
                 {kecamatan.map(k => (
@@ -203,7 +211,7 @@ function Prediksi() {
                 type="button"
                 onClick={() => setShowAdvanced(prev => !prev)}
                 aria-expanded={showAdvanced}
-                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors"
               >
                 <span>Opsi lanjutan</span>
                 {showAdvanced ? (
@@ -218,7 +226,7 @@ function Prediksi() {
               type="button"
               onClick={() => jalankanPrediksi(selectedKec, metode)}
               disabled={loading || !selectedKec}
-              className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[40px] px-5 py-2 rounded-xl bg-[#1d4ed8] hover:bg-[#1e40af] disabled:opacity-50 text-white text-sm font-bold transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[40px] px-5 py-2 rounded-xl bg-[#2b6cb0] hover:bg-[#1e4e8c] disabled:opacity-50 text-white text-sm font-bold transition-colors"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               {loading ? 'Menghitung...' : 'Hitung Ulang'}
@@ -226,7 +234,7 @@ function Prediksi() {
           </div>
 
           {showAdvanced && (
-            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
+            <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3">
               <label htmlFor="select-metode-prediksi" className="text-xs font-bold text-slate-700">
                 Metode perhitungan
               </label>
@@ -234,7 +242,7 @@ function Prediksi() {
                 id="select-metode-prediksi"
                 value={metode}
                 onChange={e => setMetode(e.target.value)}
-                className="px-4 py-2 text-sm font-medium bg-[#F8FAFC] border border-[#1d4ed8]/30 rounded-xl text-slate-900"
+                className="w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-sm font-medium bg-[#F8FAFC] border border-[#2b6cb0]/30 rounded-xl text-slate-900"
               >
                 <option value="auto">Otomatis (Metode Paling Akurat)</option>
                 <option value="arima">ARIMA (Pola Naik-Turun Historis)</option>
@@ -248,7 +256,7 @@ function Prediksi() {
         </div>
 
         {loading && (
-          <div className="bg-white rounded-2xl border border-[#1d4ed8]/20 p-10 flex items-center justify-center gap-2.5 text-sm font-semibold text-[#1d4ed8]">
+          <div className="bg-white rounded-2xl border border-[#2b6cb0]/20 p-10 flex items-center justify-center gap-2.5 text-sm font-semibold text-[#2b6cb0]">
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             Menghitung perkiraan jumlah penduduk...
           </div>
@@ -266,7 +274,7 @@ function Prediksi() {
             {ringkasan && (
               <section
                 aria-label="Ringkasan hasil prediksi"
-                className="bg-white rounded-2xl border border-[#1d4ed8]/30 border-l-4 border-l-[#1d4ed8] p-5 sm:p-6 space-y-3"
+                className="bg-white rounded-2xl border border-[#2b6cb0]/30 border-l-4 border-l-[#2b6cb0] p-5 sm:p-6 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-extrabold text-slate-900">
@@ -299,7 +307,7 @@ function Prediksi() {
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-8 bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 sm:p-6 space-y-3">
+              <div className="lg:col-span-8 bg-white rounded-2xl border border-[#2b6cb0]/20 p-5 sm:p-6 space-y-3">
                 <div>
                   <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
                     Grafik Data Sebenarnya dan Perkiraan Penduduk
@@ -311,38 +319,37 @@ function Prediksi() {
                 </div>
                 <div
                   role="img"
+                  className="w-full h-[270px] sm:h-[350px]"
                   aria-label={
                     ringkasan
                       ? `Grafik perkembangan penduduk Kecamatan ${namaKec}: data sebenarnya terakhir ${ringkasan.awalVal.toLocaleString('id-ID')} jiwa pada ${ringkasan.awalPeriode}, diperkirakan menjadi ${ringkasan.akhirVal.toLocaleString('id-ID')} jiwa pada ${ringkasan.akhirPeriode} (${ringkasan.persenStr}).`
                       : 'Grafik data sebenarnya dan perkiraan penduduk.'
                   }
                 >
-                  <ResponsiveContainer width="100%" height={350}>
-                    <LineChart data={buildChartData()} margin={{ top: 10, right: 20, left: 18, bottom: 32 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={buildChartData()} margin={{ top: 8, right: 8, left: 0, bottom: 22 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                       <XAxis
                         dataKey="periode"
-                        tick={{ fontSize: 11 }}
-                        angle={-25}
-                        textAnchor="end"
-                        height={52}
-                        label={{ value: 'Periode (tahun-semester)', position: 'insideBottom', offset: -6, fontSize: 11, fill: '#475569' }}
+                        interval="preserveStartEnd"
+                        minTickGap={24}
+                        tick={{ fontSize: 10 }}
+                        label={{ value: 'Periode (tahun-semester)', position: 'insideBottom', offset: -14, fontSize: 10, fill: '#475569' }}
                       />
                       <YAxis
                         domain={['auto', 'auto']}
-                        tickFormatter={v => v ? v.toLocaleString('id-ID') : ''}
-                        tick={{ fontSize: 11 }}
-                        width={74}
-                        label={{ value: 'Jumlah penduduk (jiwa)', angle: -90, position: 'insideLeft', offset: -8, style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' } }}
+                        tickFormatter={v => (v >= 1000 ? `${Math.round(v / 1000)}rb` : v)}
+                        tick={{ fontSize: 10 }}
+                        width={42}
                       />
                       <Tooltip
                         labelFormatter={p => `${formatPeriodePanjang(p)}${outlierSet.has(p) ? ' (lonjakan tidak biasa)' : ''}`}
                         formatter={v => v ? `${v.toLocaleString('id-ID')} jiwa` : '-'}
                       />
-                      <Legend verticalAlign="top" height={30} />
-                      <Line type="monotone" dataKey="aktual"           stroke="#1d4ed8" name="Data sebenarnya"       dot={renderAktualDot} strokeWidth={2.4} connectNulls={false} />
-                      <Line type="monotone" dataKey="prediksi_testing" stroke="#2563eb" name="Prediksi pada data uji" dot={{ r: 3.5 }} strokeWidth={2.4} strokeDasharray="2 3" connectNulls={false} />
-                      <Line type="monotone" dataKey="forecast"         stroke="#2563eb" name="Prediksi ke depan"     dot={{ r: 4 }} strokeWidth={2.4} strokeDasharray="6 4" connectNulls={false} />
+                      <Legend verticalAlign="top" wrapperStyle={{ fontSize: 11, paddingBottom: 8 }} />
+                      <Line type="monotone" dataKey="aktual"           stroke="#2b6cb0" name="Data sebenarnya"       dot={renderAktualDot} strokeWidth={2.4} connectNulls={false} />
+                      <Line type="monotone" dataKey="prediksi_testing" stroke="#4299e1" name="Prediksi pada data uji" dot={{ r: 3.5 }} strokeWidth={2.4} strokeDasharray="2 3" connectNulls={false} />
+                      <Line type="monotone" dataKey="forecast"         stroke="#4299e1" name="Prediksi ke depan"     dot={{ r: 4 }} strokeWidth={2.4} strokeDasharray="6 4" connectNulls={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -352,14 +359,14 @@ function Prediksi() {
                 </p>
               </div>
 
-              <div className="lg:col-span-4 bg-white rounded-2xl border border-[#1d4ed8]/20 p-5 sm:p-6 space-y-4">
+              <div className="lg:col-span-4 bg-white rounded-2xl border border-[#2b6cb0]/20 p-5 sm:p-6 space-y-4">
                 <h2 className="text-base font-extrabold text-slate-900">
                   Prediksi 6 Semester ke Depan
                 </h2>
-                <div className="overflow-x-auto border border-[#1d4ed8]/20 rounded-xl">
+                <div className="overflow-x-auto border border-[#2b6cb0]/20 rounded-xl">
                   <table className="w-full text-sm border-collapse tabular-nums">
                     <thead>
-                      <tr className="bg-[#1d4ed8] text-white">
+                      <tr className="bg-[#2b6cb0] text-white">
                         <th className="px-4 py-2.5 text-left text-xs font-bold">Periode</th>
                         <th className="px-4 py-2.5 text-right text-xs font-bold">Perkiraan</th>
                       </tr>
@@ -379,7 +386,7 @@ function Prediksi() {
               </div>
             </div>
 
-            <section className="bg-white rounded-2xl border border-[#1d4ed8]/20 overflow-hidden">
+            <section className="bg-white rounded-2xl border border-[#2b6cb0]/20 overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 bg-[#F8FAFC]">
                 <h2 className="text-base font-extrabold text-slate-900">
                   Ukuran Akurasi Prediksi{hasil.jumlah_fold ? ` (Rata-rata ${hasil.jumlah_fold} Tahap Uji Berurutan)` : ''}
