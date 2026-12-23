@@ -1,0 +1,142 @@
+# Simpan sebagai: .github/workflows/deploy.yml
+# Untuk arahcilacap.my.id di shared hosting cPanel
+name: Deploy Produksi
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-produksi
+  cancel-in-progress: false
+
+env:
+  APP_ROOT: ta_backend                  # sama dengan "Application root" di Setup Python App
+  WEB_ROOT: arahcilacap.my.id           # folder domain di hosting
+  SITE_URL: https://arahcilacap.my.id
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v6
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Alamat localhost diganti hanya pada salinan di GitHub Actions
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          grep -rl 'http://localhost:5000' src | xargs -r sed -i 's#http://localhost:5000##g'
+          npm ci
+          npm run build
+          if grep -rq 'localhost:5000' dist; then
+            echo "Masih ada alamat localhost di hasil build"; exit 1
+          fi
+
+      - name: Siapkan SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_deploy ~/.ssh/known_hosts
+          printf 'Host produksi\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' \
+            "$SSH_HOST" "$SSH_USER" "${SSH_PORT:-22}" > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+
+      # Dicek sebelum ada file yang dikirim
+      - name: Cek kesiapan hosting
+        run: |
+          ssh produksi "APP_ROOT='$APP_ROOT' WEB_ROOT='$WEB_ROOT' bash -s" <<'EOF'
+          cd ~
+          gagal() { echo "$1"; exit 1; }
+          [ -d "$WEB_ROOT" ] || gagal "Folder $WEB_ROOT tidak ada"
+          [ -f "$APP_ROOT/.env" ] || gagal "File $APP_ROOT/.env belum dibuat"
+          [ -f "$APP_ROOT/passenger_wsgi.py" ] || gagal "File $APP_ROOT/passenger_wsgi.py tidak ada"
+          PY=$(ls -d virtualenv/"$APP_ROOT"/*/bin/python 2>/dev/null | sort -V | tail -1)
+          [ -n "$PY" ] || gagal "Aplikasi belum dibuat di Setup Python App"
+          "$PY" -c 'import sys; print("Python", sys.version.split()[0]); sys.exit(sys.version_info < (3, 11))' \
+            || gagal "Python harus 3.11 atau lebih baru"
+          OPENBLAS_NUM_THREADS=1 "$PY" -c 'import flask, flask_cors, flask_sqlalchemy, pymysql, dotenv, numpy, sklearn, statsmodels, pmdarima, matplotlib, reportlab' \
+            || gagal "Ada paket Python yang belum terpasang di hosting"
+          EOF
+
+      # Menyimpan satu versi sebelumnya di ~/cadangan-deploy
+      - name: Cadangkan versi yang sedang jalan
+        run: |
+          ssh produksi "APP_ROOT='$APP_ROOT' WEB_ROOT='$WEB_ROOT' bash -s" <<'EOF'
+          set -euo pipefail
+          cd ~
+          mkdir -p -m 700 cadangan-deploy
+          tar --exclude='.env' --exclude='__pycache__' --exclude="$APP_ROOT/tmp" \
+            -czf cadangan-deploy/baru.tar.gz "$APP_ROOT" "$WEB_ROOT"
+          mv -f cadangan-deploy/baru.tar.gz cadangan-deploy/versi-sebelumnya.tar.gz
+          EOF
+
+      # Hanya menambah dan menimpa. Tidak ada file di hosting yang dihapus.
+      # .env, passenger_wsgi.py, dan requirements.txt di hosting tidak diubah.
+      # Hosting memakai Python 3.11, sedangkan requirements.txt di repo untuk 3.12.
+      - name: Kirim file
+        run: |
+          tar -C backend --exclude='.env' --exclude='requirements.txt' --exclude='cache' --exclude='__pycache__' --exclude='test_bugs.py' -czf - . \
+            | ssh produksi "tar --no-same-owner -xzf - -C ~/'$APP_ROOT'"
+          tar -C frontend/dist -czf - . \
+            | ssh produksi "tar --no-same-owner -xzf - -C ~/'$WEB_ROOT'"
+
+      - name: Atur .htaccess dan mulai ulang backend
+        run: |
+          ssh produksi "APP_ROOT='$APP_ROOT' WEB_ROOT='$WEB_ROOT' bash -s" <<'EOF'
+          set -euo pipefail
+          cd ~
+          # Supaya halaman seperti /peta bisa dibuka langsung. Isi .htaccess lama tetap ada.
+          HT="$WEB_ROOT/.htaccess"
+          if ! grep -qs 'PREDIKSI-SPA' "$HT"; then
+            cat >> "$HT" <<'HTA'
+
+          # BEGIN PREDIKSI-SPA
+          <IfModule mod_rewrite.c>
+          RewriteEngine On
+          RewriteRule ^api(/|$) - [L]
+          RewriteCond %{REQUEST_FILENAME} !-f
+          RewriteCond %{REQUEST_FILENAME} !-d
+          RewriteRule ^ /index.html [L]
+          </IfModule>
+          # END PREDIKSI-SPA
+          HTA
+          fi
+
+          mkdir -p "$APP_ROOT/tmp"
+          touch "$APP_ROOT/tmp/restart.txt"
+          EOF
+
+      - name: Cek hasil
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS -m 30 "${SITE_URL%/}/api/kecamatan" 2>/dev/null | grep -q '^\s*\['; then
+              echo "API berjalan"; exit 0
+            fi
+            sleep 5
+          done
+          echo "API tidak menjawab di $SITE_URL. Cek log di Setup Python App."
+          exit 1
+
+      - name: Hapus kunci SSH
+        if: always()
+        run: rm -f ~/.ssh/id_deploy
